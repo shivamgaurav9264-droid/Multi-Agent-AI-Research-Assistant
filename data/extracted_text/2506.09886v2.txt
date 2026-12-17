@@ -1,0 +1,1712 @@
+
+--- PAGE 1 ---
+Записки научных
+семинаров ПОМИ
+Том 541, 2025 г.
+Rodion Oblovatny*, Alexandra Kuleshova*, Konstantin
+Polev, Alexey Zaytsev
+PROBABILISTIC DISTANCES-BASED
+HALLUCINATION DETECTION IN LLMS WITH RAG
+§1. Introduction
+In recent years, large language models (LLMs) have been widely adopted
+in many applications. However, they often generate hallucinations — in-
+correct or fabricated content that does not match real-world facts or the
+provided context [12]. The latter case is of special interest, as it refers to
+incorrect generations in retrieval-augmented generation (RAG) settings,
+where LLMs rely on retrieved information to answer user queries. Since
+RAG is commonly used in chatbots [1] and other AI systems [14], de-
+tecting hallucinations in this setting is critical. Without proper detection,
+these systems may provide unreliable answers, which can be harmful in
+high-stakes fields such as law, finance, and healthcare.
+While numerous hallucination detection methods have been pro-
+posed [27], most approaches are not specifically designed for RAG sys-
+tems. Traditional methods often examine hallucinations in isolation, with-
+out considering how generated content relates to its supporting context.
+However, recent research [3] demonstrates that explicitly analysing the
+relationship between a model’s generation and its provided context can
+significantly improve detection accuracy, as hallucinated answers consis-
+tently show weaker structural connections to their context in attention
+patterns compared to well-grounded responses.
+We propose analysing this relationship in the space of LLM hidden
+states, as prior work has demonstrated that these states contain discrimi-
+native patterns of hallucinations [2,6,30]. Specifically, we hypothesize that
+the extent to which the response’s embeddings deviate from those of the
+∗Equal contribution
+Ключевые слова: hallucination detection, large language models, RAG systems,
+NLI.
+1
+arXiv:2506.09886v2  [cs.CL]  24 Feb 2026
+
+--- PAGE 2 ---
+2
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+prompt may be indicative of hallucination, as they capture both text se-
+mantics and the model’s latent “understanding” of the input [2]. To quan-
+tify this deviation, we employ probabilistic distances, such as Maximum
+Mean Discrepancy (MMD) [11].
+Intuitively, we expect that embeddings of hallucinated examples should
+differ more from the context than grounded responses. Our experiments
+confirm this, demonstrating that distributions of hallucinated responses ex-
+perience a shift in latent state space relative to the prompt. The observed
+tendency for probabilistic distances to increase for hallucination-inducing
+samples allows us to use these distances as an effective measure of hal-
+lucinations: the greater the distance, the higher the probability of hallu-
+cination. This simple but powerful approach demonstrates high detection
+efficiency, as evidenced by the results of our experiments (Tables 1, 2).
+In order for the score values to be comparable for sequences of different
+lengths and for the test to be valid in a non-asymptotic setting, we formu-
+late the score using not the «raw» values of the statistics, but based on
+the p −value values for the corresponding null distributions.
+The task of detecting hallucinations in the RAG setting is very similar
+to the NLI task, in which a contradiction between the hypothesis and the
+premise arises when the hypothesis contains new information that is absent
+from or opposite to the premise. Our method exploits this similarity and
+demonstrates good transferability between these tasks(Table 3), allowing
+it to be applied even when labeled examples of hallucinations are not
+available.
+Our contributions are as follows:
+(1) We analyze the probabilistic distances between the distributions of
+hidden states of prompts and responses in LLM, revealing that hal-
+lucinatory responses show greater deviations from prompts com-
+pared to grounded responses.
+(2) Leveraging this observation, we propose a novel, model-intrinsic
+approach to hallucination detection that utilizes these distances
+between distributions to construct hallucination scores without
+requiring external knowledge bases or auxiliary models. Our pro-
+cedure utilizes nonparametric Maximum Mean Discrepancy dis-
+tances with wild bootstrap on top to get a principled hallucination
+score.
+(3) Leveraging the similarity between the NLI task and the halluci-
+nation detection task, we construct an unsupervised hallucination
+
+--- PAGE 3 ---
+3
+detector. Its metrics are competitive, even with a significant do-
+main shift from NLI to hallucination detection.
+(4) Extensive experiments with five datasets and three LLMs up to
+15B in size demonstrate that our method achieves state-of-the-art
+or competitive performance in hallucination detection.
+§2. Related works
+Hallucination detection. The problem of hallucinations in LLMs has
+attracted significant attention recently [12, 34, 37]. Existing methods can
+be roughly divided into several categories.
+Consistency-based methods measure the homogeneity of multiple LLM
+answers to estimate uncertainty [6, 15, 18, 21, 23]. While these methods
+achieve reasonable detection performance, they require generating ad-
+ditional responses, making them computationally expensive. Moreover,
+their unsupervised nature inherently limits their effectiveness. Uncertainty-
+based methods rely on LLM token probabilities to assess model’s confi-
+dence [9, 17]. Although efficient and easy to implement, they struggle to
+fully capture complex token dependencies [36] and are affected by biased
+token probabilities [10]. Inner state-based methods use hidden states or
+statistics from attention maps as input to lightweight classifiers [2,7,30].
+A further limitation is that most methods overlook the RAG setting,
+despite it is very common in LLM applications [1]. Explicitly analyzing
+the relationship between the RAG context and the model’s response could
+improve detection, as context-response relationships are known to indicate
+hallucinations [3]. However, prior work focused on attention maps, leaving
+hidden state interactions underexplored.
+Conclusion. Current hallucination detection methods exhibit several
+limitations when applied to retrieval-augmented generation (RAG) sys-
+tems. The existing approaches fail to adequately model the complex statis-
+tical relationships between prompts and responses that could significantly
+improve detection accuracy. While previous work has primarily analyzed
+attention patterns in this regard [3], the rich semantic information encoded
+in transformer hidden states was overlooked. We address this gap by in-
+troducing a novel framework that employs probabilistic distances between
+prompt and response hidden state distributions to construct hallucination
+scores. We employ the NLI task to construct a fully-unsupervised version
+of the method that maintains the quality of the hallucination detection
+task.
+
+--- PAGE 4 ---
+4
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+§3. Preliminary
+3.1. Attention mechanism. Modern LLMs are usually based on the
+self-attention mechanism [32]. This mechanism enables dynamic, context-
+aware token interactions by computing pairwise relevance scores across
+sequences. Each attention head operates as an independent feature detec-
+tor, specializing in distinct linguistic or semantic patterns (e.g., syntactic
+roles or coreference) [33].
+Formally, head h in layer ℓgenerates a representation e(ℓ,h)
+i
+for token i
+as follows:
+e(ℓ,h)
+i
+=
+n
+X
+j=1
+α(ℓ,h)
+ij
+W(ℓ,h)
+V
+x(ℓ−1)
+j
+,
+where x(ℓ−1)
+j
+is the hidden state of token j from layer ℓ−1 and
+α(ℓ,h)
+ij
+= softmax
+ 
+(W(ℓ,h)
+Q
+x(ℓ−1)
+i
+)⊤(W(ℓ,h)
+K
+x(ℓ−1)
+j
+)
+√dk
+!
+computes normalized attention weights, W(ℓ,h)
+Q
+, W(ℓ,h)
+K
+, W(ℓ,h)
+V
+are learn-
+able query, key, and value projection matrices, and dk is the key dimension
+scaling factor.
+3.2. Probabilistic distances. To quantify the relationship between re-
+trieved inputs and generated responses, we propose analysing the statis-
+tical divergence between their respective hidden state distributions. This
+approach is motivated by the hypothesis that hallucinated responses ex-
+hibit systematically different distributional characteristics (w.r.t. to the
+context) from grounded responses in the model’s latent space. The choice
+of distance metric is crucial, as it must capture meaningful semantic differ-
+ences while remaining robust to high-dimensional noise and accommodate
+the complex geometry of transformer hidden states. Probabilistic distances
+between distributions offer these properties while avoiding strong paramet-
+ric assumptions about the underlying data. In our work, we employ the
+MMD distance measure.
+Maximum Mean Discrepancy. The Maximum Mean Discrepancy
+(MMD) [11] is a statistical measure used to quantify the difference be-
+tween two probability distributions based on samples drawn from them. It
+operates in a reproducing kernel Hilbert space (RKHS), where it computes
+the distance between the mean embeddings of the two distributions.
+
+--- PAGE 5 ---
+5
+Given a reproducing kernel Hilbert space (RKHS) H with characteristic
+kernel k : X × X →R, the squared MMD between distributions α and β
+is defined as:
+MMD2
+k(α, β) =Eα⊗α[k(x, x′)] + Eβ⊗β[k(y, y′)]−
+2Eα⊗β[k(x, y)].
+For two samples X = {xi}m
+i=1 ∼α, Y = {yj}n
+j=1 ∼β, we consider the
+unbiased estimate of MMDk(α, β):
+\
+MMD
+2
+u(X, Y ) =
+1
+m(m −1)
+m
+X
+i̸=j
+k(xi, xj)+
++
+1
+n(n −1)
+n
+X
+i̸=j
+k(yi, yj) −
+2
+mn
+m
+X
+i=1
+n
+X
+j=1
+k(xi, yj),
+in our experiments.
+Wild bootstrap. Under the null hypothesis α = β, the asymptotic dis-
+tribution of unbiased and biased estimates of MMD is degenerate, which
+complicates the analytical calibration of test thresholds on finite samples.
+Consequently, MMD is usually combined [28] with resampling-based pro-
+cedures to obtain empirical p-values used as a score, suitable, e.g., for
+hallucination detection [24].
+In this work, we use the wild bootstrap procedure to approximate the
+zero distribution of the MMD statistic and compute p-values. We use wild
+bootstrap instead of label shuffling because wild bootstrap allows us to
+explicitly capture sequential dependence in the data. This is particularly
+important in our case, since the token-level latent representations we will
+use form structured sequences with strong local correlations caused by
+syntax, semantics, and the transformer architecture itself. Following [8,29],
+for two sequences X = {xi}m
+i=1 ∼α, Y = {yj}n
+j=1 ∼β, we generate a
+sequence of bootstrap weights W := {Wt}n+m
+t=1
+according to a first-order
+autoregressive process,
+Wt = ρWt−1 +
+p
+1 −ρ2 εt,
+εt ∼N(0, 1),
+(1)
+where ρ = exp(−1/ℓ) controls the temporal dependence of the weights,
+and ℓis the bandwidth parameter. Given the weights Wt, the analogue
+of the MMD statistic for the wild bootstrap is obtained by weighting the
+
+--- PAGE 6 ---
+6
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+kernel terms in the statistic,
+\
+MMD
+2
+w,u(X, Y ) =
+1
+m(m −1)
+m
+X
+i̸=j
+˜W (x)
+i
+˜W (x)
+j
+k(xi, xj)+
++
+1
+n(n −1)
+n
+X
+i̸=j
+˜W (y)
+i
+˜W (y)
+j
+k(yi, yj)−
+2
+mn
+m
+X
+i=1
+n
+X
+j=1
+˜W (x)
+i
+˜W (y)
+j
+k(xi, yj),
+(2)
+where W (x)
+i
+= Wi for i = 1, m, W (y)
+j
+= Wj+m for j = 1, n, ˜W (x)
+i
+=
+W (x)
+i
+−1
+m
+P
+k W (x)
+k
+and ˜W (y)
+j
+= W (y)
+j
+−1
+m
+P
+k W (y)
+k
+are centered versions
+of W (x)
+i
+and W (y)
+j
+respectively.
+Given two samples X = {xi}m
+i=1 and Y = {yj}n
+j=1, for b = 1, . . . , B we
+generate a sequence of bootstrap weights W (b) := {W (b)
+t
+}n+m
+t=1 and calculate
+M (b) := \
+MMD
+2
+W (b),u(X, Y ) using formula (2), obtaining an approximation
+of the null distribution (Wb)B
+b=1 of the test statistic. Through the bootstrap
+procedure, we obtain a p -value:
+p -value :=
+1
+B + 1
+ 
+1 +
+B
+X
+b=1
+1
+h
+M (b) ≥\
+MMD
+2
+u(X, Y )
+i!
+,
+(3)
+which can be used to construct a normalized score.
+§4. Methodology
+4.1. Method. For a given prompt-response pair [P, R], we propose us-
+ing the MMD distance between the distributions of the hidden states of
+prompt tokens P and response tokens R as an indicator of hallucination:
+a larger distance d(αP , βR) indicates a higher probability of hallucination,
+where αP and βR denote the corresponding distributions of hidden states
+of tokens.
+Since we want our test to be valid in the non-asymptotic framework and
+comparable for sequences of different lengths, we propose using the p -value
+based on the approximation of the null hypothesis using Monte Carlo ap-
+proximation instead of the «raw» MMD value. Our experiments 7.2 demon-
+strate the advantage of this approach over the «raw» value of the statistic.
+
+--- PAGE 7 ---
+7
+To achieve finer granularity, we extract hidden states from several model
+heads (selected by evaluating their discriminative power on the training
+dataset) rather than relying on standard layer-wise embeddings. Our ex-
+periments (Table 7) show that utilizing head embeddings improves detec-
+tion quality, suggesting that faithfulness signals become “blurred” at the
+layer level.
+Formally, our hallucination scores are formed as follows. Employing
+a set of pre-selected heads (see head selection procedure down below)
+Hselected of size Nopt, for a sample S = [P, R] for each head h ∈
+Hselected we obtain the corresponding sequence of embeddings [Eh
+P , Eh
+R] =
+[e1
+h,P , . . . , elen(P )
+h,P
+, e1
+h,R, . . . , elen(R)
+h,R
+]. Given an estimate ˆd of the probability
+distance d, which depends on the kernel function k, we use the bootstrap
+process to obtain the empirical null distribution of the test statistic d and
+the corresponding p -value using formula 3 above. The final score for head
+h is equal to sk(Eh
+P , Eh
+R) = 1−p -value. After calculating the scores for all
+heads, we average them:
+HSk(S) =
+1
+Nopt
+X
+h∈Hselected
+sk(Eh
+P , Eh
+R).
+Our pipeline is briefly outlined in Algorithm 1. Below, we describe this
+procedure in detail.
+Head selection. To select the attention heads, we adopt a procedure
+similar to the one proposed in [3]. Additionally, we compute hallucination
+scores using either MMD on the hidden states, rather than the topological
+divergence applied to attention maps.
+The procedure assumes the availability of a annotated probe dataset V .
+For a fixed head h, we define the separation capability:
+∆h =
+1
+#{(P, R, y) ∈V |y = 1}
+X
+{(P,R,y)∈V |y=1}
+sk(Eh
+P , Eh
+R)−
+1
+#{(P, R, y) ∈V |y = 0}
+X
+(P,R,y)∈V |y=0}
+sk(Eh
+P , Eh
+R),
+(4)
+where sk we defined above. The procedure consists of three main steps:
+(1) For each head h in the model, we measure the probabilistic dis-
+tances across all training samples.
+(2) We rank the heads by their separation capability ∆h.
+
+--- PAGE 8 ---
+8
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+(3) From the top-performing heads, we select the optimal subset of
+size Nopt based on their joint performance (hallucination score as
+the average from the subset) measured on the validation set.
+In line with [3], we constrain Nopt to a maximum of Nmax = 6 to maintain
+efficiency. An important advantage is that, as we show in experiments 6.2,
+the method demonstrates competitive performance when shifting the do-
+main from NLI tasks to hallucination detection tasks, enabling its appli-
+cation in scenarios where labeled examples are unavailable.
+Algorithm 1 Head Selection
+Require:
+1: Score calculator sk
+2: Probe set V = {(Pi, Ri, yj)}
+3: Max heads Nmax
+4:
+5: Procedure HeadSelection
+6:
+for each head hij do
+▷Evaluate heads
+7:
+Calculate ∆hij according to eq. 4
+8:
+end for
+9:
+H ←Sort({hij}, key = ∆hij, descending)
+10:
+Hsubset ←∅, AUROCmax ←0, Nopt ←1
+11:
+for N = 1 to Nmax do
+12:
+Hsubset ←Hsubset ∪{HN}
+13:
+for each (Pj, Rj, yj) ∈V do
+14:
+pj ←N−1
+N pj + 1
+N sk(P HN
+j
+, RHN
+j
+)
+15:
+end for
+16:
+AUROC ←AUROC({yj}, {pj})
+17:
+if AUROC > AUROCmax then
+18:
+AUROCmax ←AUROC
+19:
+Nopt ←N
+20:
+end if
+21:
+end for
+22:
+return Hsubset = {H1, . . . , HNopt}
+23: end Procedure
+24: Hselected ←HeadSelection()
+
+--- PAGE 9 ---
+9
+§5. Experiments
+5.1. Datasets. The proposed approach was evaluated on four datasets:
+RAGTruth [22], CoQA [26], SQuAD [25] and XSum [19]. The RAGTruth
+dataset contains manually annotated answers for several language models
+in RAG setting. The dataset includes annotations for samples for several
+tasks; in our paper, we experiment with two subsets of this dataset corre-
+sponding to the question answering (QA) and summarization (Summary)
+tasks.
+As for the CoQA and SQuAD datasets, we employed the versions from
+the authors of the paper [3]. The authors of this paper used questions
+from the original datasets, generated answers using a language model, and
+annotated the resulting samples automatically using GPT-4o [13].
+The statistics of the considered datasets are provided in Tables 8-9
+(see AppendixA). Note that RAGTruth consists of samples with longer
+contexts and responses compared to SQuAD and CoQA, thus being more
+representative from the real-world performance point of view.
+5.2. Baselines. We compare our approach with nine established base-
+lines spanning three methodological categories. For supervised hidden
+state-based methods, we evaluate SAPLMA, a linear probe over LM hidden
+states [2], and an attention-pooling probe that learns weighted combina-
+tions of layer activations [30]. The consistency-based methods include Self-
+CheckGPT measuring generation agreement via BERTScore [18], semantic
+entropy over clustered responses [15], and EigenScore analyzing variability
+in eigenspace [6]. The uncertainty-based methods comprise self-evaluation,
+perplexity, and maximum entropy [9].
+5.3. Models. The method was evaluated on three popular open-source
+models: LLaMA-2-7B-chat [31], Mistral-7B-Instruct-v0.1 [5], and LLaMA-
+2-13B-chat [31].
+5.4. Implementation
+details. For Maximum Mean Discrepancy,
+we used a Laplacian kernel with l1-norm as the kernel: k(x, y)
+=
+exp(−||x−y||1
+σ
+), where σ
+is selected using median heuristics: σ
+=
+median(||zi −zj||, i < j) for the pooled sequence Z = [X, Y ]. The following
+parameters were set for wild bootstrap: bandwidth parameter l equals 1,
+bootstrap sample size equals 2048.
+
+--- PAGE 10 ---
+10
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+As for the baselines, we employed the following settings: for the
+consistency-based methods, we used N = 20 additional generations, follow-
+ing the ablation study in [18]. Hidden state-based classifiers were trained
+on the embeddings from the 16-th model layer, as the prior work has shown
+that the middle transformer layers contain the most factuality-related in-
+formation [2,30].
+The reported results are averaged over 5 runs with different data splits,
+using test sets comprising 25% of the data and a fixed validation set size
+of 100.
+§6. Results
+6.1. Hallucination detection. The results of the experiments are pre-
+sented in Tables 1-2. We compare the method with existing state-of-the-art
+methods for detecting hallucinations, both those requiring labeled samples
+and those that are fully unsupervised. The method demonstrates compet-
+itive results on datasets with long sequences (Table 1), achieving the best
+or second-best results, with the exception of the CNN/DM+Recent News
+dataset for the LLaMa-2-7B model.
+The method demonstrates particularly strong performance on the
+largest of the presented models, Llama-2-13B. We also present results for
+the shorter sequence datasets CoQA and XSum in Table 2. The results de-
+grade on these datasets, but still remain the best on Llama-2-13B, which
+may indicate that the method is more appropriate for larger models, ex-
+ploiting the fact that large models better capture the factuality signal that
+MMD detects during hallucination detection.
+6.2. Transfer from Natural Language Inference task. The task of
+detecting hallucinations is very similar to the task of Natural Language
+Inference. We conduct experiments with head selection on the SNLI [4]
+dataset and transfer to datasets for hallucination detection. We expect the
+method to behave similarly to natural language inference, since contra-
+dictions arise when there is a deviation from the given premise. Figure 1
+shows the Spearman correlation between the resulting score and the SOTA
+NLI model roberta-large-mnli [16] on a test dataset for two models across
+LLM layers. The method demonstrates a strong stable correlation with
+the NLI score, which confirms the hypothesis that the method is sensi-
+tive to the emergence of new information in the hypothesis compared to
+the information presented in the premise. Table 3 presents the results of
+
+--- PAGE 11 ---
+11
+Table 1. ROC AUC (↑) of hallucination detection tech-
+niques for three LLMs. The best results for each model
+are highlighted in bold, and the second best are under-
+lined. Methods requiring multiple generation are high-
+lighted separately and separated by a line.
+Method
+Single
+generation
+MS MARCO
+CNN/DM +
+Recent News
+SQuAD
+Mistral-7B
+Semantic entropy
+✗
+0.54 ± 0.03
+0.51 ± 0.04
+0.70 ± 0.03
+P(True)
+✗
+0.51 ± 0.04
+0.54 ± 0.03
+0.44 ± 0.04
+Semantic density
+✗
+0.52 ± 0.04
+0.52 ± 0.03
+0.50 ± 0.05
+EigenScore
+✗
+0.54 ± 0.04
+0.50 ± 0.06
+0.71 ± 0.04
+HaloScope
+✓
+0.57 ± 0.08
+0.51 ± 0.10
+0.92 ± 0.07
+LLM-Check
+✓
+0.49 ± 0.03
+0.49 ± 0.03
+0.50 ± 0.03
+Perplexity
+✓
+0.45 ± 0.01
+0.54 ± 0.02
+0.81 ± 0.05
+Max entropy
+✓
+0.68 ± 0.04
+0.60 ± 0.07
+0.75 ± 0.05
+ReDEEP
+✓
+0.54 ± 0.02
+0.47 ± 0.06
+0.45 ± 0.05
+MMD(ours)
+✓
+0.69 ± 0.03
+0.60 ± 0.05
+0.93 ± 0.01
+LLaMA-2-7B
+Semantic entropy
+✗
+0.53 ± 0.03
+0.51 ± 0.03
+0.73 ± 0.03
+P(True)
+✗
+0.57 ± 0.02
+0.54 ± 0.03
+0.37 ± 0.03
+Semantic density
+✗
+0.49 ± 0.03
+0.45 ± 0.03
+0.48 ± 0.03
+EigenScore
+✗
+0.55 ± 0.03
+0.53 ± 0.04
+0.75 ± 0.02
+HaloScope
+✓
+0.51 ± 0.05
+0.48 ± 0.05
+0.67 ± 0.04
+LLM-Check
+✓
+0.44 ± 0.02
+0.49 ± 0.06
+0.49 ± 0.01
+Perplexity
+✓
+0.54 ± 0.04
+0.44 ± 0.03
+0.46 ± 0.03
+Max entropy
+✓
+0.65 ± 0.04
+0.59 ± 0.06
+0.73 ± 0.04
+ReDEEP
+✓
+0.54 ± 0.04
+0.52 ± 0.04
+0.42 ± 0.08
+MMD(ours)
+✓
+0.64 ± 0.03
+0.53 ± 0.03
+0.78 ± 0.05
+LLaMA-2-13B
+Semantic entropy
+✗
+0.57 ± 0.04
+0.54 ± 0.03
+0.65 ± 0.03
+P(True)
+✗
+0.55 ± 0.03
+0.54 ± 0.05
+0.84 ± 0.03
+Semantic density
+✗
+0.52 ± 0.03
+0.52 ± 0.02
+0.52 ± 0.02
+EigenScore
+✗
+0.56 ± 0.04
+0.47 ± 0.04
+0.57 ± 0.02
+HaloScope
+✓
+0.54 ± 0.09
+0.51 ± 0.04
+0.55 ± 0.02
+LLM-Check
+✓
+0.49 ± 0.06
+0.56 ± 0.05
+0.57 ± 0.07
+Perplexity
+✓
+0.54 ± 0.04
+0.46 ± 0.07
+0.45 ± 0.02
+Max entropy
+✓
+0.62 ± 0.03
+0.53 ± 0.06
+0.78 ± 0.02
+ReDEEP
+✓
+0.62 ± 0.06
+0.48 ± 0.05
+0.48 ± 0.07
+MMD(ours)
+✓
+0.65 ± 0.03
+0.55 ± 0.07
+0.94 ± 0.02
+
+--- PAGE 12 ---
+12
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+Table 2. ROC AUC (↑) of hallucination detection tech-
+niques for three LLMs for CoQA and XSum datasets.
+The best results for each model are highlighted in bold,
+and the second best are underlined. Methods requiring
+multiple generation are highlighted separately and sepa-
+rated by a line.
+Method
+Single
+generation
+CoQA
+XSum
+Mistral-7B
+Semantic entropy
+✗
+0.83 ± 0.02
+0.70 ± 0.03
+P(True)
+✗
+0.61 ± 0.03
+0.44 ± 0.04
+Semantic density
+✗
+0.56 ± 0.02
+0.50 ± 0.05
+EigenScore
+✗
+0.74 ± 0.02
+0.71 ± 0.04
+HaloScope
+✓
+0.62 ± 0.08
+0.92 ± 0.07
+LLM-Check
+✓
+0.60 ± 0.01
+0.50 ± 0.03
+Perplexity
+✓
+0.54 ± 0.03
+0.81 ± 0.05
+Max entropy
+✓
+0.73 ± 0.00
+0.75 ± 0.05
+ReDEEP
+✓
+0.59 ± 0.03
+0.45 ± 0.05
+MMD(ours)
+✓
+0.73 ± 0.03 0.93 ± 0.01
+LLaMA-2-7B
+Semantic entropy
+✗
+0.76 ± 0.01
+0.73 ± 0.03
+P(True)
+✗
+0.53 ± 0.03
+0.37 ± 0.03
+Semantic density
+✗
+0.52 ± 0.05
+0.48 ± 0.03
+EigenScore
+✗
+0.61 ± 0.03
+0.75 ± 0.02
+HaloScope
+✓
+0.61 ± 0.04
+0.67 ± 0.04
+LLM-Check
+✓
+0.60 ± 0.03
+0.49 ± 0.01
+Perplexity
+✓
+0.74 ± 0.02
+0.46 ± 0.03
+Max entropy
+✓
+0.65 ± 0.03
+0.73 ± 0.04
+ReDEEP
+✓
+0.72 ± 0.04
+0.42 ± 0.08
+MMD(ours)
+✓
+0.68 ± 0.04
+0.78 ± 0.05
+LLaMA-2-13B
+Semantic entropy
+✗
+0.76 ± 0.04
+0.65 ± 0.03
+P(True)
+✗
+0.67 ± 0.02
+0.84 ± 0.03
+Semantic density
+✗
+0.48 ± 0.03
+0.52 ± 0.02
+EigenScore
+✗
+0.57 ± 0.03
+0.57 ± 0.02
+HaloScope
+✓
+0.57 ± 0.03
+0.55 ± 0.02
+LLM-Check
+✓
+0.57 ± 0.02
+0.57 ± 0.07
+Perplexity
+✓
+0.62 ± 0.03
+0.45 ± 0.02
+Max entropy
+✓
+0.66 ± 0.03
+0.78 ± 0.02
+ReDEEP
+✓
+0.73 ± 0.02
+0.48 ± 0.07
+MMD(ours)
+✓
+0.84 ± 0.03 0.94 ± 0.02
+
+--- PAGE 13 ---
+13
+transferring our method with heads selected on the NLI task to datasets
+for hallucination detection. The method demonstrates competitive results
+even with a significant domain shift from the NLI task to hallucination
+detection. It is important to note that in this setting, the method does not
+require a labeled sample with hallucinations at all.
+1
+5
+10
+15
+20
+25
+30
+Layer
+0.00
+0.05
+0.10
+0.15
+0.20
+0.25
+0.30
+0.35
+Spearman's correlation
+Mistral-7B-Instruct-v0.1
+Correlation
+95% BCa CI
+1
+5
+10
+15
+20
+25
+30
+35
+40
+Layer
+0.00
+0.05
+0.10
+0.15
+0.20
+0.25
+0.30
+0.35
+Spearman's correlation
+Llama-2-13b-chat-hf
+Correlation
+95% BCa CI
+Figure 1. Spearman’s rank correlation coefficient between
+HSk, calculated based on LLM layer embeddings, and
+the NLI score of the SOTA NLI model roberta-large-
+mnli. All experiments were conducted on a held-out test
+set. Top: Mistral-7B-Instruct-v0.1 embeddings. Bottom:
+Llama-2-13b-chat-hf embeddings.
+
+--- PAGE 14 ---
+14
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+Table 3. ROC AUC (↑) of hallucination detection tech-
+niques for three LLMs during transfer MMD from SNLI
+dataset to the hallucination detection task. The best re-
+sults for each model are highlighted in bold, and the sec-
+ond best are underlined. Methods requiring multiple gen-
+eration are highlighted separately and separated by a line.
+Comparison with methods that do not require labeled
+data.
+Method
+MS MARCO
+CNN/DM +
+Recent News
+SQuAD
+Mistral-7B
+Semantic entropy
+0.54 ± 0.03
+0.51 ± 0.04
+0.70 ± 0.03
+P(True)
+0.51 ± 0.04
+0.54 ± 0.03
+0.44 ± 0.04
+Semantic density
+0.52 ± 0.04
+0.52 ± 0.03
+0.50 ± 0.05
+EigenScore
+0.54 ± 0.04
+0.50 ± 0.06
+0.71 ± 0.04
+LLM-Check
+0.49 ± 0.03
+0.49 ± 0.03
+0.50 ± 0.03
+Perplexity
+0.45 ± 0.01
+0.54 ± 0.02
+0.81 ± 0.05
+Max entropy
+0.68 ± 0.04
+0.60 ± 0.07
+0.75 ± 0.05
+MMD(snli)
+0.69 ± 0.03
+0.59 ± 0.05
+0.86 ± 0.01
+LLaMA-2-7B
+Semantic entropy
+0.53 ± 0.03
+0.51 ± 0.03
+0.73 ± 0.03
+P(True)
+0.57 ± 0.02
+0.54 ± 0.03
+0.37 ± 0.03
+Semantic density
+0.49 ± 0.03
+0.45 ± 0.03
+0.48 ± 0.03
+EigenScore
+0.55 ± 0.03
+0.53 ± 0.04
+0.75 ± 0.02
+LLM-Check
+0.44 ± 0.02
+0.49 ± 0.06
+0.49 ± 0.01
+Perplexity
+0.54 ± 0.04
+0.44 ± 0.03
+0.46 ± 0.03
+Max entropy
+0.65 ± 0.04
+0.59 ± 0.06
+0.73 ± 0.04
+MMD(snli)
+0.65 ± 0.04
+0.55 ± 0.03
+0.54 ± 0.03
+LLaMA-2-13B
+Semantic entropy
+0.57 ± 0.04
+0.54 ± 0.03
+0.65 ± 0.03
+P(True)
+0.55 ± 0.03
+0.54 ± 0.05
+0.84 ± 0.03
+Semantic density
+0.52 ± 0.03
+0.52 ± 0.02
+0.52 ± 0.02
+EigenScore
+0.56 ± 0.04
+0.47 ± 0.04
+0.57 ± 0.02
+LLM-Check
+0.49 ± 0.06
+0.56 ± 0.05
+0.57 ± 0.07
+Perplexity
+0.54 ± 0.04
+0.46 ± 0.07
+0.45 ± 0.02
+Max entropy
+0.62 ± 0.03
+0.53 ± 0.06
+0.78 ± 0.02
+MMD(snli)
+0.59 ± 0.06
+0.53 ± 0.05
+0.94 ± 0.02
+
+--- PAGE 15 ---
+15
+§7. Ablation study
+7.1. What about another NLI datasets? We additionally conduct
+experiments on transfer from different NLI datasets to the hallucination
+detection task. The results are presented in Table 4. This table shows that
+the results can vary significantly across different datasets, suggesting that
+the selection of the NLI dataset is important for certain specific domains
+of the hallucination detection task. We assume that this depends on the
+structure of the NLI dataset and leave the question of its selection for a
+specific domain for future work.
+Table 4. ROC AUC of MMD for three LLMs during trans-
+fer from head selection on the NLI dataset for different
+datasets. The best results for each model are highlighted
+in bold.
+NLI Dataset
+MS MARCO
+CNN/DM +
+Recent News
+SQuAD
+XSum
+Mistral-7B
+SNLI [4]
+0.69 ± 0.03
+0.59 ± 0.05
+0.86 ± 0.01
+0.54 ± 0.03
+ANLI(round 1) [20]
+0.68 ± 0.04
+0.58 ± 0.06
+0.85 ± 0.03
+0.54 ± 0.03
+MNLI [35]
+0.68 ± 0.02
+0.60 ± 0.05
+0.41 ± 0.06
+0.54 ± 0.04
+LLaMA-2-7B
+SNLI [4]
+0.65 ± 0.04
+0.55 ± 0.03
+0.54 ± 0.03
+0.53 ± 0.03
+ANLI(round 1) [20]
+0.59 ± 0.03
+0.55 ± 0.04
+0.55 ± 0.04
+0.47 ± 0.05
+MNLI [35]
+0.63 ± 0.03
+0.55 ± 0.03
+0.40 ± 0.03
+0.51 ± 0.06
+LLaMA-2-13B
+SNLI [4]
+0.59 ± 0.06
+0.53 ± 0.05
+0.94 ± 0.02 0.57 ± 0.03
+ANLI(round 1) [20]
+0.63 ± 0.04
+0.55 ± 0.05
+0.92 ± 0.02
+0.54 ± 0.05
+MNLI [35]
+0.64 ± 0.03
+0.53 ± 0.03
+0.43 ± 0.03
+0.55 ± 0.05
+7.2. Is bootstrap actually necessary? We compare our method with
+a similar approach, but in which we do not perform bootstrapping, but use
+the «raw» value of the MMD statistic to detect hallucinations. The results
+are presented in Table 5. As can be seen from the table, in most cases the
+bootstrap approach outperforms the «raw» statistic value, demonstrating
+more stable results. One of the advantages of using the bootstrap approach
+
+--- PAGE 16 ---
+16
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+is that the resulting score is normalized from zero to one, while the «raw»
+statistic value can be within any range.
+Table 5. ROC-AUC scores for hallucination detection
+comparing versions with and without bootstrapping.
+Version
+MS MARCO
+CNN/DM +
+Recent News
+CoQA
+SQuAD
+XSum
+Mistral-7B
+Bootstrapped
+0.69 ± 0.03
+0.60 ± 0.05
+0.73 ± 0.03 0.93 ± 0.01
+0.59 ± 0.04
+Raw
+0.67 ± 0.02
+0.53 ± 0.06
+0.70 ± 0.03
+0.88 ± 0.01
+0.61 ± 0.03
+LLaMA-2-7B
+Bootstrapped
+0.64 ± 0.03
+0.53 ± 0.03
+0.68 ± 0.04
+0.78 ± 0.05
+0.55 ± 0.06
+Raw
+0.55 ± 0.03
+0.46 ± 0.03
+0.74 ± 0.02
+0.76 ± 0.05
+0.56 ± 0.02
+LLaMA-2-13B
+Bootstrapped
+0.65 ± 0.03
+0.55 ± 0.07
+0.84 ± 0.03
+0.94 ± 0.02 0.60 ± 0.02
+Raw
+0.56 ± 0.04
+0.48 ± 0.03
+0.85 ± 0.04
+0.92 ± 0.02
+0.59 ± 0.07
+7.3. What about other approaches to bootstrapping? We con-
+ducted additional experiments with alternative approaches to bootstrap-
+ping under H0: wild bootstrap with different methods of weight sampling,
+as well as label shuffling, which involves shuffling samples in the pooled
+sequence Z = [X, Y ] via permutation without replacement. The results are
+presented in Table 6. As can be seen from the table, wild bootstrap with
+AR weights consistently performs better than other methods, suggesting
+that this approach to weight sampling allows for accurate accounting of
+the autocorrelation of sample instances and is optimal when Maximum
+Mean Discrepancy is applied to samples of text token embeddings.
+7.4. Do we need to consider head-level embeddings? To evalu-
+ate the necessity of fine-grained head selection, we compared our head-
+level MMD approach against a layer-level variant. For fair comparison, we
+adapted the selection procedure from Algorithm 1 to identify optimal lay-
+ers using the same training data. Results in Table 7 reveal that head-wise
+embeddings consistently outperform or performs on par with layer-wise
+ones, achieving higher ROC-AUC in the vast majority of cases.
+
+--- PAGE 17 ---
+17
+Table 6. ROC AUC (↑) of MMD-based hallucination de-
+tection techniques for three LLMs for different bootstrap
+types. The best results for each model are highlighted in
+bold, and the second best are underlined.
+Bootstrap type
+MS MARCO
+CNN/DM +
+Recent News
+SQuAD
+Mistral-7B
+Label shuffling
+0.67 ± 0.02
+0.59 ± 0.04
+0.92 ± 0.02
+Wild with iid normal weights
+0.68 ± 0.02
+0.59 ± 0.04
+0.93 ± 0.01
+Wild with iid rademacher weights
+0.67 ± 0.03
+0.59 ± 0.04
+0.93 ± 0.02
+Wild with AR(1) weights (ours)
+0.69 ± 0.03
+0.60 ± 0.05
+0.93 ± 0.01
+LLaMA-2-7B
+Label shuffling
+0.62 ± 0.02
+0.56 ± 0.03
+0.65 ± 0.05
+Wild with iid normal weights
+0.64 ± 0.03
+0.54 ± 0.03
+0.72 ± 0.03
+Wild with iid rademacher weights
+0.64 ± 0.03
+0.54 ± 0.05
+0.75 ± 0.07
+Wild with AR(1) weights (ours)
+0.64 ± 0.03
+0.53 ± 0.03
+0.78 ± 0.05
+LLaMA-2-13B
+Label shuffling
+0.63 ± 0.04
+0.52 ± 0.04
+0.94 ± 0.02
+Wild with iid normal weights
+0.65 ± 0.04
+0.52 ± 0.05
+0.95 ± 0.02
+Wild with iid rademacher weights
+0.65 ± 0.04
+0.51 ± 0.05
+0.94 ± 0.02
+Wild with AR(1) weights (ours)
+0.65 ± 0.03
+0.55 ± 0.07
+0.94 ± 0.02
+The advantage is most obvious on the SQuAD dataset, where head-level
+MMD exceeds layer-level performance by over 0.2 ROC-AUC for Llama-
+2-7B and 0.1 for Mistral-7B. This demonstrates that head-specific embed-
+dings better preserve factuality signals, while layer aggregation appears to
+dilute discriminative information.
+7.5. How large should the probe sets be? To evaluate the sensitivity
+of our method to probe set size, we conducted a study of the dependence
+of the results on this factor. The results presented in Table 4a) confirm
+that the method is practically independent of probe set size and maintains
+quality even with smaller sizes.
+7.6. How many heads are needed? We conducted a study of the
+dependence of the method’s performance on the number of heads Nmax.
+The results are shown in Figure 4b). It can be seen that the method does
+not depend significantly on the number of heads, and Nmax = 6 is the
+
+--- PAGE 18 ---
+18
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+Table 7. ROC-AUC scores for hallucination detection
+comparing head-wise and layer-wise embeddings.
+Granularity
+MS MARCO
+CNN/DM +
+Recent News
+SQuAD
+XSum
+Mistral-7B
+Heads
+0.69 ± 0.03
+0.60 ± 0.05
+0.93 ± 0.01
+0.59 ± 0.04
+Layers
+0.67 ± 0.02
+0.60 ± 0.03
+0.83 ± 0.01
+0.55 ± 0.03
+LLaMA-2-7B
+Heads
+0.64 ± 0.03
+0.53 ± 0.03
+0.78 ± 0.05
+0.55 ± 0.06
+Layers
+0.63 ± 0.04
+0.52 ± 0.03
+0.55 ± 0.04
+0.56 ± 0.05
+LLaMA-2-13B
+Heads
+0.65 ± 0.03
+0.55 ± 0.07
+0.94 ± 0.02
+0.60 ± 0.02
+Layers
+0.58 ± 0.03
+0.52 ± 0.06
+0.92 ± 0.02
+0.51 ± 0.03
+optimal number. A larger number of heads can lead to signal noise, while
+a smaller number can lead to insufficient robustness.
+§8. Conclusion
+We propose a novel method for detecting hallucinations based on max-
+imum mean divergence (MMD), which measures the divergence between
+the distributions of the query and response hidden states. To improve
+detection quality, we use attention-head embeddings rather than layer em-
+beddings, as our ablation studies confirm that layer-level representations
+blur factuality signals. In addition, we use bootstrapping approaches to
+account for the autoregressiveness of text tokens. We further demonstrate
+that the method does not require a large amount of labeled data in its
+standard setting, nor does it require a large number of heads to capture
+the factuality signal.
+Notably, the method has a strong correlation with the solution to the
+NLI task and demonstrates good transferability with a strong shift to the
+hallucination detection domain, allowing the method to operate in a fully
+unsupervised mode.
+
+--- PAGE 19 ---
+19
+80
+100
+120
+140
+160
+180
+200
+Probe Set Size
+0.65
+0.70
+0.75
+0.80
+0.85
+0.90
+0.95
+ROC-AUC
+Mistral-7B
+MS MARCO
+SQuAD
+80
+100
+120
+140
+160
+180
+200
+Probe Set Size
+0.7
+0.8
+0.9
+ROC-AUC
+LLaMA-2-13B
+MS MARCO
+SQuAD
+a)
+2
+4
+6
+8
+10
+Nmax
+0.7
+0.8
+0.9
+ROC-AUC
+Mistral-7B
+MS MARCO
+SQuAD
+2
+4
+6
+8
+10
+Nmax
+0.6
+0.7
+0.8
+0.9
+ROC-AUC
+LLaMA-2-13B
+MS MARCO
+SQuAD
+b)
+Figure 4. ROC-AUC performance on Mistral-7B(left) and
+Llama-2-13B(right) across a) different numbers of selected
+attention heads (Nmax) and b) different probe set sizes
+with fixed Nmax = 6.
+Our method achieves state-of-the-art or competitive results on various
+tests, especially on larger models. Our results establish a simple but ef-
+fective geometric approach to hallucination detection based on statistical
+divergence of latent representations.
+References
+1. Rama Akkiraju, Anbang Xu, Deepak Bora, Tan Yu, Lu An, Vishal Seth, Aaditya
+Shukla, Pritam Gundecha, Hridhay Mehta, Ashwin Jha, et al., Facts about build-
+ing retrieval augmented generation-based chatbots, arXiv preprint arXiv:2407.07858
+(2024).
+
+--- PAGE 20 ---
+20
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+2. Amos Azaria and Tom Mitchell, The internal state of an LLM knows when it’s
+lying, Findings of the Association for Computational Linguistics: EMNLP 2023
+(Singapore) (Houda Bouamor, Juan Pino, and Kalika Bali, eds.), Association for
+Computational Linguistics, December 2023, pp. 967–976.
+3. Alexandra Bazarova, Aleksandr Yugay, Andrey Shulga, Alina Ermilova, Andrei
+Volodichev, Konstantin Polev, Julia Belikova, Rauf Parchiev, Dmitry Simakov,
+Maxim Savchenko, et al., Hallucination detection in llms via topological divergence
+on attention graphs, arXiv preprint arXiv:2504.10063 (2025).
+4. Samuel R. Bowman, Gabor Angeli, Christopher Potts, and Christopher D. Manning,
+A large annotated corpus for learning natural language inference, Proceedings of the
+2015 Conference on Empirical Methods in Natural Language Processing (Lisbon,
+Portugal) (Llu´ıs M`arquez, Chris Callison-Burch, and Jian Su, eds.), Association for
+Computational Linguistics, September 2015, pp. 632–642.
+5. Devendra Singh Chaplot, Albert q. jiang, alexandre sablayrolles, arthur mensch,
+chris bamford, devendra singh chaplot, diego de las casas, florian bressand, gianna
+lengyel, guillaume lample, lucile saulnier, l´elio renard lavaud, marie-anne lachaux,
+pierre stock, teven le scao, thibaut lavril, thomas wang, timoth´ee lacroix, william
+el sayed, arXiv preprint arXiv:2310.06825 3 (2023).
+6. Chao Chen, Kai Liu, Ze Chen, Yi Gu, Yue Wu, Mingyuan Tao, Zhihang Fu, and
+Jieping Ye, INSIDE: LLMs’ internal states retain the power of hallucination de-
+tection, The Twelfth International Conference on Learning Representations, 2024.
+7. Yung-Sung Chuang, Linlu Qiu, Cheng-Yu Hsieh, Ranjay Krishna, Yoon Kim, and
+James Glass, Lookback lens: Detecting and mitigating contextual hallucinations in
+large language models using only attention maps, Proceedings of the 2024 Confer-
+ence on Empirical Methods in Natural Language Processing, 2024, pp. 1419–1436.
+8. Kacper Chwialkowski, Dino Sejdinovic, and Arthur Gretton, A wild bootstrap for de-
+generate kernel tests, Advances in neural information processing systems 27 (2014).
+9. Ekaterina Fadeeva, Aleksandr Rubashevskii, Artem Shelmanov, Sergey Petrakov,
+Haonan Li, Hamdy Mubarak, Evgenii Tsymbalov, Gleb Kuzmin, Alexander
+Panchenko, Timothy Baldwin, et al., Fact-checking the output of large language
+models via token-level uncertainty quantification, arXiv preprint arXiv:2403.04696
+(2024).
+10. Isabel O. Gallegos, Ryan A. Rossi, Joe Barrow, Md Mehrab Tanjim, Sungchul Kim,
+Franck Dernoncourt, Tong Yu, Ruiyi Zhang, and Nesreen K. Ahmed, Bias and
+fairness in large language models: A survey, Computational Linguistics (2024).
+11. Arthur Gretton, Karsten M. Borgwardt, Malte J. Rasch, Bernhard Sch¨olkopf, and
+Alexander Smola, A kernel two-sample test, Journal of Machine Learning Research
+13 (2012), no. 25, 723–773.
+12. Lei Huang, Weijiang Yu, Weitao Ma, Weihong Zhong, Zhangyin Feng, Haotian
+Wang, Qianglong Chen, Weihua Peng, Xiaocheng Feng, Bing Qin, et al., A survey
+on hallucination in large language models: Principles, taxonomy, challenges, and
+open questions, ACM Transactions on Information Systems (2023).
+13. OpenAI Aaron Hurst, Adam Lerer, Adam P. Goucher, et al., Gpt-4o system card,
+arXiv preprint arXiv:2410.21276 (2024).
+14. Mounika Kothapalli, The practical applications of retrieval-augmented generation
+in ai, JCSSD 3 (2024).
+
+--- PAGE 21 ---
+21
+15. Lorenz Kuhn, Yarin Gal, and Sebastian Farquhar, Semantic uncertainty: Linguis-
+tic invariances for uncertainty estimation in natural language generation, The
+Eleventh International Conference on Learning Representations, 2023.
+16. Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du, Mandar Joshi, Danqi Chen, Omer
+Levy, Mike Lewis, Luke Zettlemoyer, and Veselin Stoyanov, Roberta: A robustly
+optimized bert pretraining approach, arXiv preprint arXiv:1907.11692 (2019).
+17. Andrey Malinin and Mark Gales, Uncertainty estimation in autoregressive struc-
+tured prediction, International Conference on Learning Representations, 2021.
+18. Potsawee Manakul, Adian Liusie, and Mark Gales, SelfCheckGPT: Zero-resource
+black-box hallucination detection for generative large language models, The 2023
+Conference on Empirical Methods in Natural Language Processing, 2024.
+19. Shashi Narayan, Shay B. Cohen, and Mirella Lapata, Don’t give me the details,
+just the summary! topic-aware convolutional neural networks for extreme summa-
+rization, Proceedings of the 2018 Conference on Empirical Methods in Natural
+Language Processing (Brussels, Belgium) (Ellen Riloff, David Chiang, Julia Hock-
+enmaier, and Jun’ichi Tsujii, eds.), Association for Computational Linguistics, 2018,
+pp. 1797–1807.
+20. Yixin Nie, Adina Williams, Emily Dinan, Mohit Bansal, Jason Weston, and Douwe
+Kiela, Adversarial nli: A new benchmark for natural language understanding, Pro-
+ceedings of the 58th Annual Meeting of the Association for Computational Linguis-
+tics, Association for Computational Linguistics, 2020.
+21. Alexander Nikitin, Jannik Kossen, Yarin Gal, and Pekka Marttinen, Kernel lan-
+guage entropy: Fine-grained uncertainty quantification for llms from semantic sim-
+ilarities, Advances in Neural Information Processing Systems 37 (2024), 8901–8929.
+22. Cheng Niu, Yuanhao Wu, Juno Zhu, Siliang Xu, KaShun Shum, Randy Zhong,
+Juntong Song, and Tong Zhang, RAGTruth: A hallucination corpus for developing
+trustworthy retrieval-augmented language models, Proceedings of the 62nd Annual
+Meeting of the Association for Computational Linguistics (Volume 1: Long Papers),
+Association for Computational Linguistics, 2024, pp. 10862–10878.
+23. Xin Qiu and Risto Miikkulainen, Semantic density: Uncertainty quantification for
+large language models through confidence measurement in semantic space, The
+Thirty-eighth Annual Conference on Neural Information Processing Systems, 2024.
+24. Stephan Rabanser, Stephan G¨unnemann, and Zachary Lipton, Failing loudly: An
+empirical study of methods for detecting dataset shift, Advances in Neural Informa-
+tion Processing Systems 32 (2019).
+25. Pranav Rajpurkar, Jian Zhang, Konstantin Lopyrev, and Percy Liang, Squad:
+100,000+ questions for machine comprehension of text, Conference on Empirical
+Methods in Natural Language Processing, 2016.
+26. Siva Reddy, Danqi Chen, and Christopher D Manning, Coqa: A conversational
+question answering challenge, Transactions of the Association for Computational
+Linguistics 7 (2019), 249–266.
+27. Pranab Sahoo, Prabhash Meharia, Akash Ghosh, Sriparna Saha, Vinija Jain, and
+Aman Chadha, A comprehensive survey of hallucination in large language, image,
+video and audio foundation models, Findings of the Association for Computational
+Linguistics: EMNLP 2024, 2024, pp. 11709–11724.
+
+--- PAGE 22 ---
+22
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+28. Antonin Schrab, Ilmun Kim, M´elisande Albert, B´eatrice Laurent, Benjamin Guedj,
+and Arthur Gretton, Mmd aggregated two-sample test, Journal of Machine Learning
+Research 24 (2023), no. 194, 1–81.
+29. Xiaofeng Shao, The dependent wild bootstrap, Journal of the American Statistical
+Association 105 (2010), 218–235.
+30. C.H.-Wang Sky, Benjamin Van Durme, Jason Eisner, and Chris Kedzie, Do an-
+droids know they’re only dreaming of electric sheep?, Findings of the Association
+for Computational Linguistics ACL 2024, 2024, pp. 4401–4420.
+31. Hugo Touvron, Louis Martin, Kevin Stone, Peter Albert, Amjad Almahairi, Yas-
+mine Babaei, Nikolay Bashlykov, Soumya Batra, Prajjwal Bhargava, Shruti Bhos-
+ale, et al., Llama 2: Open foundation and fine-tuned chat models, arXiv preprint
+arXiv:2307.09288 (2023).
+32. A Vaswani, N Shazeer, N Parmar, J Uszkoreit, L Jones, A Gomez, L Kaiser, and
+I Polosukhin, Attention is all you need, Advances in Neural Information Processing
+Systems, 2017.
+33. Elena Voita, David Talbot, Fedor Moiseev, Rico Sennrich, and Ivan Titov, Analyz-
+ing multi-head self-attention: Specialized heads do the heavy lifting, the rest can be
+pruned, Proceedings of the 57th Annual Meeting of the Association for Computa-
+tional Linguistics, 2019, pp. 5797–5808.
+34. Yuxia Wang, Minghan Wang, Muhammad Arslan Manzoor, Fei Liu, Georgi
+Georgiev, Rocktim Das, and Preslav Nakov, Factuality of large language models:
+A survey, Proceedings of the 2024 Conference on Empirical Methods in Natural
+Language Processing, 2024, pp. 19519–19529.
+35. Adina Williams, Nikita Nangia, and Samuel Bowman, A broad-coverage challenge
+corpus for sentence understanding through inference, Proceedings of the 2018 Con-
+ference of the North American Chapter of the Association for Computational Lin-
+guistics: Human Language Technologies, Volume 1 (Long Papers), Association for
+Computational Linguistics, 2018, pp. 1112–1122.
+36. Duygu Nur Yaldiz, Yavuz Faruk Bakman, Baturalp Buyukates, Chenyang Tao, Anil
+Ramakrishna, Dimitrios Dimitriadis, Jieyu Zhao, and Salman Avestimehr, Do not
+design, learn: A trainable scoring function for uncertainty estimation in generative
+LLMs, Findings of the Association for Computational Linguistics: NAACL 2025,
+Association for Computational Linguistics, 2025.
+37. Yue Zhang, Yafu Li, Leyang Cui, Deng Cai, Lemao Liu, Tingchen Fu, Xinting
+Huang, Enbo Zhao, Yu Zhang, Yulong Chen, et al., Siren’s song in the AI ocean: a
+survey on hallucination in large language models, arXiv preprint arXiv:2309.01219
+(2023).
+Appendix §A. Datasets
+Tables 8 and 9 provide comprehensive statistics for the considered
+datasets. Table 8 presents the distribution of hallucinated versus grounded
+examples, while Table 9 details the average prompt and response lengths
+across datasets.
+
+--- PAGE 23 ---
+23
+The data reveals distinct characteristics among the datasets: CoQA and
+SQuAD contain samples with relatively short model responses, whereas
+RAGTruth QA and RAGTruth Summ present more challenging cases with
+both lengthy prompts and detailed responses. This increased complexity
+makes RAGTruth particularly valuable for evaluating method performance
+under conditions that closely resemble real-world applications.
+All methods were tested on isolated subsets of the datasets, which were
+split into training and test subsets following the authors of the original
+RAGTruth paper [22] and the annotated versions of the SQuAD and CoQA
+datasets from [3].
+Table 8. Dataset statistics showing the number of halluci-
+nated (Hal.) and non-hallucinated (Grounded) examples
+for each model.
+Model
+RAGTruth
+QA
+RAGTruth
+Summ
+SQuAD
+CoQA
+#
+Hal.
+Grounded
+Hal.
+Grounded
+Hal.
+Grounded
+Hal.
+Grounded
+Mistral-7B
+378
+561
+615
+325
+311
+389
+776
+776
+LLaMA-2-7B
+497
+474
+434
+509
+357
+235
+375
+375
+LLaMA-2-13B
+396
+588
+276
+623
+314
+436
+279
+384
+Table
+9. Dataset
+statistics.
+Average
+prompt
+length
+(Prompt) and response length (Response) for all models.
+Model
+RAGTruth
+QA
+RAGTruth
+Summ
+SQuAD
+CoQA
+Length
+Prompt
+Response
+Prompt
+Response
+Prompt
+Response
+Prompt
+Response
+Mistral-7B
+431
+143
+814
+156
+256
+17
+523
+9
+LLaMA-2-7B
+446
+267
+848
+152
+258
+34
+546
+10
+LLaMA-2-13B
+447
+213
+784
+142
+292
+17
+548
+10
+Appendix §B. Computational Resources
+All experiments were run on a machine equipped with one NVIDIA
+A100 GPU (40 GB) and one NVIDIA L100 GPU (96 GB).
+Detecting hallucinations in large language models (LLMs) is critical for
+their safety in many applications. Without proper detection, these systems
+
+--- PAGE 24 ---
+24
+R. OBLOVATNY, A. KULESHOVA, K. POLEV, A. ZAYTSEV
+often provide harmful, unreliable answers. In recent years, LLMs have been
+actively used in retrieval-augmented generation (RAG) settings. However,
+hallucinations remain even in this setting, and while numerous halluci-
+nation detection methods have been proposed, most approaches are not
+specifically designed for RAG systems. To overcome this limitation, we
+introduce a hallucination detection method based on estimating the dis-
+tances between the distributions of prompt token embeddings and language
+model response token embeddings 1. The method examines the geometric
+structure of token hidden states to reliably extract a signal of factuality
+in text, while remaining friendly to long sequences. Extensive experiments
+demonstrate that our method achieves state-of-the-art or competitive per-
+formance. It also has transferability from solving the NLI task to the hallu-
+cination detection task, making it a fully unsupervised and efficient method
+with a competitive performance on the final task.
+(Rodion Oblovatny) Markov Lab, Department of Mathematics and Computer Sci-
+ence, Saint-Petersburg University, Saint-Petersburg, Russia
+E-mail: oblovatnyi@gmail.com
+(Alexandra Kuleshova) AI Center, Skoltech, Moscow, Russia
+E-mail: A.Bazarova@skoltech.ru
+(Konstantin Polev) SB AI Lab, Moscow, Russia
+E-mail: endless.dipole@gmail.com
+(Alexey Zaytsev) AI Center, Skoltech, Risk department, Sber, Moscow, Russia
+E-mail: A.Zaytsev@skoltech.ru
+1The code of the proposed method and the considered baselines is available at https:
+//github.com/qwefep/distrib_distances4hallucinations

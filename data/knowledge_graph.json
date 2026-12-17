@@ -1,0 +1,70 @@
+{
+    "entities": [
+        {
+            "name": "Retrieval Augmented Generation",
+            "type": "Technology"
+        },
+        {
+            "name": "Hallucinations",
+            "type": "Concept"
+        },
+        {
+            "name": "Large Language Models",
+            "type": "Concept"
+        },
+        {
+            "name": "RAG-based LLM System",
+            "type": "System"
+        },
+        {
+            "name": "Multi-Hop Queries",
+            "type": "Concept"
+        },
+        {
+            "name": "MultiHop-RAG dataset",
+            "type": "Dataset"
+        }
+    ],
+    "relations": [
+        {
+            "source": "Retrieval Augmented Generation",
+            "relation": "reduces",
+            "target": "Hallucinations",
+            "paper_id": "2511.22858v1",
+            "page": 4,
+            "evidence_valid": true
+        },
+        {
+            "source": "Retrieval Augmented Generation",
+            "relation": "improves",
+            "target": "Task Performance",
+            "paper_id": "2511.22858v1",
+            "page": 4,
+            "evidence_valid": true
+        },
+        {
+            "source": "Retrieval Augmented Generation",
+            "relation": "mitigates",
+            "target": "Hallucinations",
+            "paper_id": "2511.22858v1",
+            "page": 4,
+            "evidence_valid": true
+        },
+        {
+            "source": "Retrieval Augmented Generation",
+            "relation": "improves",
+            "target": "Response Quality",
+            "paper_id": "2511.22858v1",
+            "page": 4,
+            "evidence_valid": true
+        },
+        {
+            "source": "Retrieval Augmented Generation",
+            "relation": "reduces",
+            "target": "Hallucination Occurrence",
+            "paper_id": "2511.22858v1",
+            "page": 4,
+            "evidence_valid": true
+        }
+    ]
+}

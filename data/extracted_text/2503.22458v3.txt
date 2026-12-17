@@ -1,0 +1,2504 @@
+
+--- PAGE 1 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+SHENGYUE GUAN, Microsoft, China
+JINDONG WANG, Microsoft, China
+JIANG BIAN, Microsoft, China
+BIN ZHU, Microsoft, China
+JIAN-GUANG LOU, Microsoft, China
+HAOYI XIONG, Microsoft, China
+This survey examines evaluation methods for large language model (LLM)-based agents in multi-turn conversational settings. Using a
+PRISMA-inspired framework, we systematically reviewed nearly 250 scholarly sources, capturing the state of the art from various
+venues of publication, and establishing a solid foundation for our analysis. Our study offers a structured approach by developing
+two interrelated taxonomy systems: one that defines what to evaluate and another that explains how to evaluate. The first taxonomy
+identifies key components of LLM-based agents for multi-turn conversations and their evaluation dimensions, including task completion,
+response quality, user experience, memory and context retention, as well as planning and tool integration. These components ensure
+that the performance of conversational agents is assessed in a holistic and meaningful manner. The second taxonomy system focuses
+on the evaluation methodologies. It categorizes approaches into annotation-based evaluations, automated metrics, hybrid strategies
+that combine human assessments with quantitative measures, and self-judging methods utilizing LLMs. This framework not only
+captures traditional metrics derived from language understanding, such as BLEU and ROUGE scores, but also incorporates advanced
+techniques that reflect the dynamic, interactive nature of multi-turn dialogues. Together, these frameworks summarize the current
+status quo, expose limitations in traditional practices, and provide a structured blueprint for improvement. Based on the summarization
+of existing studies, we identify several challenges and propose future directions, including the development of scalable, real-time
+evaluation pipelines, enhanced privacy-preserving mechanisms, and robust metrics that capture dynamic multi-turn interactions. Our
+contributions bridge historical insights with modern practices, paving the way for next-generation, reliably evaluated conversational
+AI systems and offering a comprehensive guide for researchers and practitioners.
+CCS Concepts: • Computing methodologies →Discourse, dialogue and pragmatics; • General and reference →Surveys and
+overviews.
+Additional Key Words and Phrases: large language models, agent, multi-turn conversation system, task-oriented dialogue systems,
+open-domain dialogue systems, evaluation
+ACM Reference Format:
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong. 2025. Evaluating LLM-based Agents for
+Multi-Turn Conversations: A Survey. In Proceedings of Make sure to enter the correct conference title from your rights confirmation emai
+(Conference acronym ’XX). ACM, New York, NY, USA, 38 pages. https://doi.org/XXXXXXX.XXXXXXX
+Authors’ Contact Information: Shengyue Guan, Microsoft, China; Jindong Wang, Microsoft, China; Jiang Bian, Microsoft, China; Bin Zhu, Microsoft,
+China; Jian-guang Lou, Microsoft, China; Haoyi Xiong, haoyi.xiong.fr@ieee.org, Microsoft, China.
+Permission to make digital or hard copies of all or part of this work for personal or classroom use is granted without fee provided that copies are not
+made or distributed for profit or commercial advantage and that copies bear this notice and the full citation on the first page. Copyrights for components
+of this work owned by others than the author(s) must be honored. Abstracting with credit is permitted. To copy otherwise, or republish, to post on
+servers or to redistribute to lists, requires prior specific permission and/or a fee. Request permissions from permissions@acm.org.
+© 2025 Copyright held by the owner/author(s). Publication rights licensed to ACM.
+Manuscript submitted to ACM
+Manuscript submitted to ACM
+1
+arXiv:2503.22458v3  [cs.CL]  25 Oct 2026
+
+--- PAGE 2 ---
+2
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+1
+Introduction
+Multi-turn conversational agents powered by large language models (LLMs) mark a significant leap in conversational
+AI [74], offering complex, context-aware interactions across multiple turns—essential for applications like customer
+service and personal assistants [38, 235]. Evaluating these systems poses unique challenges: methods must be automated,
+reproducible, and aligned with human judgments to ensure real-world reliability [247].
+Historically, multi-turn dialogue dates back to ELIZA [232], developed in the 1960s, which maintained simple
+states through pattern matching rather than complex context modeling. Subsequent progress incorporated finite-state
+machines, frame-based approaches, and statistical methods, culminating in the application of hidden Markov models
+(HMMs) [178] for spoken language understanding. Deep neural networks and Transformer architectures [217] then
+revolutionized context modeling, leveraging larger datasets and advanced training methods (including supervised and
+reinforcement learning) to handle more complex dialogues. In nowadays, multi-turn conversational systems often
+build on large-scale pre-trained language models, or namely Large Language Models (LLMs) [160], enabling advanced
+reasoning, continuity, and context handling over extended interactions.
+Chat
+Hi, I want to plan a trip to Europe.
+Sure. Here are some amazing destinations to 
+choose from:
+1. Paris, France 2. Rome, Italy 3. Barcelona, 
+Spain 4. Amsterdam, Netherlands. Which 
+destination would you like to explore first?
+First.
+Great choice! Paris is an 
+incredible city. 
+When would you like to go?
+March 15th to March 20th.Please help 
+with accommodations and an itinerary.
+Here are some excellent boutique hotel options 
+in Paris for your stay:
+1. Hotel de la Paix
+Experience the elegance of a bygone era at Hotel 
+de la Paix
+2. Le Petit Palace
+A charming boutique hotel located in the trendy 
+Marais district
+3. Maison Souquet
+Award-winning luxury boutique hotel with Belle 
+Époque décor
+Which one of these would you like to book? 
+User Question At Turn 1
+Agent Reply At Turn 1
+User Question At Turn 2
+Agent Reply At Turn 2
+User Question At Turn 3
+Agent Reply At Turn 3
+Turn Memory
+[
+ 
+{“role”: “user”, “text”:
+ 
+“Hi, I want to…”},
+ 
+{“roler”: “Agent”, 
+“tool_invocation”:
+ 
+“search_web(query=“Europe 
+famous tourist destinations”), 
+ 
+{“role”:“Agent”, “text”:
+ 
+“Sure! Here are some ….”},
+ 
+{“role”:”user”, ”text”: “First”},
+ 
+{“role”:”Agent”, “text”:”Great.”}
+]
+[
+ 
+{“tool_invocation”:
+“search_web(query
+= ”boutique hotels in Paris March 15th to
+March 20th"},
+ 
+“web_search_result”:[
+ 
+{“title”: “Hotel de la Paix”,
+“url”:”https:…., “snippet”:
+“Experience the elegance ….},
+ 
+{“title”: “Le...”,
+“url”:”https…,
+“snipper”: ….}]
+]
+Planning
+Conversation Memory
+Tool
+Step1. Search Web For 
+Recommendation
+Step2. Confirm Destination
+Step3. Record Travel Dates and 
+Search Hotel
+Step4. Book Hotel Based On 
+User Preference
+.....
+Generate
+Response
+Get User Question
+Store Information
+Retrieve Information
+Task Modeling
+Plan Generation
+Tool Usage
+External Feedback
+Context Provision
+Execution Support
+Tool Definition
+Search_web(query:str) -> dict
+Search the internet with specific query
+Tool Invocation
+Search_web(query=“boutique hotels…”)
+Tool Result
+[{“title”: “Hotel de la Paix”, “url”: “https}..]
+Agent
+Fig. 1. An example of Multi-turn Conversational Agents based on LLMs
+1.1
+LLM-based Multi-turn Conversational Agent
+LLMs, such as ChatGPT [160], GPT-4 [162], and GPT-o1 [163], are essential for multi-turn conversation, enabling
+coherent responses over extended interactions. Trained on vast text corpora, LLMs predict subsequent parts of a
+conversation based on previous turns, and handle complex linguistic structures while maintaining conversational
+context [4], essential for generating appropriate responses throughout extended interactions.
+An LLM-based multi-turn conversational agent is a chatbot integrate LLM as core with additional three core
+capabilities—dynamic tool use, persistent memory, and sequential planning—so that it can decompose complex user
+Manuscript submitted to ACM
+
+--- PAGE 3 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+3
+requests into actionable steps [91, 196], call external APIs or services as needed, and remember both recent dialogue and
+long-term user preferences across turns [42, 104, 117, 177]. Unlike a plain LLM that simply generates text in response
+to each prompt, an agent autonomously decides when to retrieve or act on external information, tracks context over
+multiple sessions, and orchestrates a coherent, goal-directed dialogue strategy.
+Figure 1 illustrates an agent-based conversational system. Here, the user plans a trip to Europe; the agent suggests
+destinations, acknowledges a selection (Paris), confirms dates, and provides accommodation options. The agent’s
+planning process [84] breaks the request into actionable steps, narrowing the destination, confirming dates, and searching
+for relevant hotels. Tool-use [57, 161, 174], such as invoking search_web for internet queries, yields structured data
+integrated into the final response. Two types of memory [24, 130]–conversation and turn memory–preserve dialogue
+context [259, 261]. The LLM interprets queries, formats responses, and manages complex language tasks [155], ensuring
+coherently adapted answers based on user inputs.
+Identification
+Screening
+Eligibility
+Included
+Records identified through
+database searching
+(n = 479)
+(keywords= LLM-based Agent,
+Evaluation of LLM-based Agent…).
+Additional records identified through
+other sources(ICLR, NeurIPS, AAAI,
+NAACL, EMNLP, ACL)
+(n = 1081)
+Records after duplicates removed
+(n = 1123)
+Records screened (n= 790)
+Records excluded(n = 333)
+Not focus on
+Evaluation, agents
+or benchmarks
+Full-text articles assessed
+For eligibility(n = 523)
+Full-text articles excluded,
+with reasons(not relevant
+to
+LLM-based Agent)
+(n = 267)
+Studies included in qualitative synthesis(n = 351)
+Studies included in qualitative synthesis(meta-analysis)
+(n = 276)
+Fig. 2. Selection Process for Papers Evaluating LLM-based Agents in Multi-turn Conversations
+1.2
+The Scope of This Survey
+This paper surveys evaluation methods for LLM-based multi-turn conversational agents, focusing on (1) which aspects to
+evaluate and (2) how to evaluate them. It outlines key targets (task success, response quality, end-to-end user experience)
+and reviews existing methodologies and datasets, encompassing both automatic metrics and human evaluation protocols.
+Drawing on literature from 2017 to 2025, this survey follows a methodology inspired by PRISMA [165], outlined in
+Figure 2. An initial Google Scholar search retrieved 479 papers1, supplemented by 1,081 more from venues such as
+ICLR, NeurIPS, AAAI, NAACL, EMNLP, and ACL (2022–2024). After merging duplicates (1,123 unique records), we
+excluded 333 irrelevant works, leaving 790 papers; of these, 267 lacked focused coverage of LLM-based agents and were
+excluded. Ultimately, 351 papers progressed to qualitative synthesis, with 276 offering targeted evaluation insights.
+1We use the keywords such as “evaluation”, “performance assessment”, “benchmark”, “multi-turn conversation/dialogue”, “multi-round conversa-
+tion/dialogue”, “Large Language Model (LLM)”, “LLM-powered agent”, “LLM-based agent”, “LLM agent” for search.
+Manuscript submitted to ACM
+
+--- PAGE 4 ---
+4
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+A Survey On Evaluating LLM-based Agents for Multi-Turn Conversations
+What to evaluate?
+The evaluation goals
+and target
+Evaluating the
+End-to-end Experience
+Reimann et al. [181], Deriu et al. [47], Hendrycks et al. [77],
+Gritta et al. [64], Zheng et al. [271], Kwan et al. [103], Bai et al. [14],
+Xu et al. [240], Jang et al. [89], Maharana et al. [140],
+Liu et al. [131], Yu et al. [248]
+Evaluating the Action
+Tool-use Components
+OpenAI [161], Press et al. [174], Gao et al. [57], Xu et al. [241],
+Shen et al. [190], Patil et al. [170], Wang et al. [225], Wang et al. [226],
+Guo et al. [68], Zhuang et al. [275], Zhang et al. [263]
+Evaluating the memory
+Memory Spans
+Wang et al. [221], Shen et al. [189], Cai et al. [24], Leng et al. [109],
+Maharana et al. [140], Zhang et al. [266], Liu et al. [130],
+Castillo-Bolado et al. [28], Huang et al. [86]
+Memory Forms
+Zhang et al. [265], Zhang et al. [260], Wang et al. [230],
+Huang et al. [82], Li et al. [111], Maharana et al. [140],
+Lei et al. [108], Pal et al. [166], Tworkowski et al. [215],
+Bae et al. [13], Liang et al. [119], Hoxha and Thanasi-Boçe [79],
+Cao [25], Wang et al. [224], Park et al. [169],
+iunn Ong et al. [88], Zhong et al. [273], Liu et al. [129],
+Wang et al. [227], Modarressi et al. [151], Xu et al. [241],
+Qin et al. [176], Zhang et al. [254], Li et al. [110],
+Tan et al. [210], Fountas et al. [54], Mitchell et al. [149],
+Qiao et al. [175], Zeng et al. [249], Tack et al. [208], Mao et al. [141]
+Evaluating the planner
+Task Modeling
+Testón and R-Moreno [211], Singh et al. [198], Zhang et al. [262],
+Lyu et al. [138], Zhang et al. [252], Xing and Gulla [238],
+Li et al. [112], Fu et al. [56], Wang et al. [231]
+Task Decomposition
+Huang et al. [84], Wang et al. [229], Shen et al. [190],
+Wang et al. [223], Singh et al. [197], Srinivasan et al. [203],
+Chen et al. [37], Zhang et al. [257], Wu et al. [234],
+Prasad et al. [173], Dagan et al. [45], Kwon et al. [105]
+Adaptation and Control
+Talha Selamet and Tümer [209], Okubo and Takahashi [158], Hao et al. [73],
+Huang et al. [83], Muise et al. [153]
+Reflection
+Yao et al. [246], Zhang et al. [264], Van et al. [216],
+Zheng et al. [272], Madaan et al. [139], Testón and R-Moreno [211],
+Li et al. [112], Shi et al. [192], Liu et al. [136],
+Sun et al. [206], Wang et al. [219], Gu et al. [65],
+Light et al. [120], Yao et al. [245], Besta et al. [19], Zhao et al. [269],
+Xiao and Wang [236], He et al. [76]
+How to evaluate?
+Data and Metrics
+Evaluation Data
+Conversation Data Generation
+Lin et al. [122], Olabiyi et al. [159], Zhang et al. [253],
+Abercrombie and Batista-Navarro [2], Goplerud [63], Kim et al. [99],
+Moniri et al. [152] Shim et al. [195], Golany et al. [61], Arcadinho et al. [10],
+Li et al. [116], Gopalakrishnan et al. [62]
+Al-Thani et al. [6], Liu et al. [126]
+Atanasova et al. [12], Tian et al. [212], Setty and Setty [188]
+Conversation Data Annotation
+Merdivan et al. [145], Liu et al. [135], Deng et al. [46],
+Liu et al. [131], Duan et al. [50]
+Xu et al. [241], Shen et al. [190], Wang et al. [225],
+Patil et al. [170]
+Su et al. [205], Mo et al. [150],
+Aliannejadi et al. [9] Sathe and Park [187], Wang et al. [228]
+Evaluation Metrics
+Annotation-based Evaluation
+Papineni et al. [167], Post [172], Lin [121], Lavie and Agarwal [106],
+Zhang et al. [258], Gao et al. [58], Phy et al. [171], Banerjee et al. [16]
+Xing and Gulla [238], Zhang et al. [255],
+Yang et al. [243], Dong et al. [48], Wu et al. [233],
+Budzianowski et al. [22], Byrne et al. [23]
+Annotation-free Evaluation
+Goh et al. [60], Yadav and Kaushik [242], Zhang et al. [267],
+Li et al. [118], Ren et al. [182], Jia et al. [93],
+Lee et al. [107], Park et al. [168],
+Li et al. [113], Yadav and Kaushik [242], Chan et al. [30]
+Fig. 3. Taxonomy of Evaluation Approaches for LLM-Based Multi-Turn Conversational Agents: A Comprehensive Survey of Goals,
+Methodologies, and Future Directions.
+Covering foundational Transformer-based research (2017–2019), the rise of LLMs (2020–2022), and recent multi-turn
+evaluation advancements (2023–2025), the survey spans approximately 200 papers comprising peer-reviewed conference
+articles (40%), journal articles (25%), preprints (20%), and industry reports (15%). Across diverse evaluation data, metrics,
+and methods, it presents a balanced overview of the rapidly evolving field of the evaluation methodologies for LLM-based
+multi-turn conversational agents.
+Manuscript submitted to ACM
+
+--- PAGE 5 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+5
+1.3
+Our Taxonomy
+Compared to prior research, our taxonomy (a brief representation shown in Figure 3) reviews the literature that studies
+the evaluation of LLM-based multi-turn conversational agents by systematically addressing three key dimensions:
+• What to Evaluate? Comprehensive Evaluation Goals: Defining broad objectives to assess agent capabilities
+across various tasks and interactions. This includes evaluating aspects such as task success rates, response quality,
+user engagement, and overall user experience.
+• How to Evaluate? Diverse Methodologies: Exploring a range of evaluation techniques, including data-driven
+annotations, automatic evaluation metrics, and innovative metric designs. This dimension emphasizes the
+integration of both human and machine-based assessment tools to provide a holistic evaluation framework.
+Our taxonomy categorizes evaluation methods based on these dimensions, providing a structured approach to un-
+derstanding and improving the assessment of multi-turn conversational agents. By systematically addressing what
+aspects to evaluate and how to evaluate them, our taxonomy lays the foundation for more reliable and comprehensive
+evaluation practices. Additionally, by identifying future challenges, it further guides researchers and practitioners in
+developing next-generation evaluation frameworks that can keep pace with advancements in conversational AI.
+1.4
+Comparisons with Other Existing Surveys
+Existing surveys in the related areas have distinct focuses but often leave critical gaps. For example, Arora et al. [11]
+give only a brief overview of dialogue systems, while classifications into task-oriented vs. non-task-oriented models
+can overlook agent–system interactions [35]. Recent surveys [8, 80, 156, 222, 247] each tackle different perspectives but
+do not address interactions between agentic components in detail or the unique challenges of multi-turn evaluations.
+Li [115] discuss LLM-based agent capabilities without focusing on multi-turn dialogue, and Chang et al. [31] review
+broader LLM evaluation dimensions without delving into multi-turn specifics. Zhang et al. [250] discuss evaluators,
+such as GPT-4 for assessing multi-turn interactions. However, it lacks detailed descriptions of both annotation-based
+and annotation-free evaluation methods.
+Our taxonomy fills these gaps by systematically exploring what aspects to evaluate and how. We define comprehensive
+goals, discuss data-driven annotation and automatic evaluation, and study robust metrics in multi-turn evaluation. Unlike
+earlier work [11, 35, 156, 247], our framework addresses future challenges (e.g., scalability, real-world applicability) and
+offers a structured, holistic approach to assessing LLM-based multi-turn conversational agents. This perspective is vital
+for building reliable, adaptable dialogue systems capable of handling complex multi-turn interactions effectively.
+2
+What to evaluate? The evaluation goals and target
+Evaluating LLM-based multi-turn conversational agents is essential in an era where these systems power interactive
+applications like virtual assistants, customer support bots, and collaborative tools. Unlike single-turn models, multi-turn
+agents must handle ongoing dialogues, maintaining context across interactions, adapting to user inputs, and executing
+complex tasks.This requires assessing not just isolated responses but the interplay of various components that drive
+overall performance, reliability, and user satisfaction. However, evaluations can be fragmented without a structured
+approach. To address this, we categorize evaluation goals into four interconnected areas, following a logical workflow:
+starting with the end-to-end experience to capture real-world usability, then drilling down into specific functionalities
+like actions/tools, memory, and planning [64, 77, 181].
+Manuscript submitted to ACM
+
+--- PAGE 6 ---
+6
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+2.1
+Evaluating the End-to-end Experience of LLM-based Agents For Multi-Turn Conversation
+It is natural to prioritize evaluating the end-to-end experience in the first place, as this holistic approach directly
+captures real-world performance before delving into granular metrics. Multi-turn dialogues inherently differ from
+isolated single-turn queries in that they often encompass multiple sequential or interleaved tasks within a single
+conversation. This complexity necessitates evaluating an agent’s performance at the dialogue level, beyond individual
+exchanges. Specifically, we must assess not only whether each task is completed but also how well tasks are executed.
+In other words, even if an agent successfully fulfills each requested task, we still examine the overall quality of task
+completion and the interaction process: does the agent transition smoothly between tasks, maintain context and
+coherence, and deliver responses that keep the user satisfied and engaged without producing harmful or irrelevant
+content? For example, an agent may correctly answer each question (achieving high task completion) but still fail overall
+if its responses are confusing, inconsistent, or inappropriate. Hence, We present an overview of End-to-end Experience
+evaluation goals for LLM-based agents in multi-turn interactions. The representative works could be categorized into
+five dimensions: (1) Task Completion in Multi-Turn Conversations, measuring how well agents fulfill user requests using
+metrics like completion rate; (2) Multitask Capabilities, assessing expertise across domains such as mathematics, coding
+and etc; (3) Interaction Patterns, analyzing structures like recollection, follow-up, and expansion to assess dialogue
+coherence and (4) User Experience and Safety, addressing satisfaction, engagement, and safeguards against harmful
+content, including adversarial attacks and prompt leakage.
+2.1.1
+Task Completion in Multi-Turn Conversations. In multi-turn conversations, task completion extends beyond
+simple query resolution to encompass specific considerations such as maintaining contextual coherence, mitigating error
+propagation across turns, and adapting to evolving user intents.These factors introduce unique challenges, including the
+risk of misalignment due to ambiguous references or incomplete information, necessitating robust evaluation metrics
+that capture not just final outcomes but the iterative process of goal achievement.Reimann et al. [181] introduced
+objective metrics for assessing interaction quality through task completion rates and unrecognized utterance tracking,
+addressing limitations in existing evaluation approaches with a three-level scoring system that examines usability,
+likability, conversation quality, and interaction metrics. This framework was validated using Cookpanion, a recipe
+recommendation agent employing twelve conversation patterns. Additionally, Deriu et al. [47] emphasizes measuring
+task completion through user feedback and system logs, determining success based on request fulfillment within
+conversations. However, both studies lack detailed analysis of failure causes, such as miscommunication or system
+limitations, leaving a critical gap in understanding multi-turn interaction challenges while highlighting the need for
+improved evaluation frameworks. Furthermore, language models frequently serve varied user needs beyond single-use
+scenarios. Hendrycks et al. [77] introduce a comprehensive benchmark evaluating multitask capabilities across 57
+distinct tasks in fields like mathematics and law. Task completion is measured by the accuracy of model responses to
+domain-specific questions. Moreover, Gritta et al. [64] propose an evaluation framework for conversational agents
+that includes multiple expert-rated answers for each question, enhancing the understanding of how models manage
+multi-turn interactions and ultimately improving user experience.
+Although current frameworks effectively quantify task completion and multitask performance, they generally lack
+detailed failure-mode analysis and user-centric feedback loops. Integrating error diagnostics and richer interaction
+metrics will be essential for developing more robust evaluation methods for conversational agents.
+Manuscript submitted to ACM
+
+--- PAGE 7 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+7
+2.1.2
+Interaction Patterns. In multi-turn conversations, interaction patterns show the flow of dialogue, incorporating
+specific considerations such as pattern recognition for contextual cues, seamless transitions between engagement
+modes, and alignment with user-driven evolutions to sustain coherence and depth.These considerations highlight the
+need for agents to dynamically interpret and respond to evolving exchanges, beyond static responses, thereby fostering
+more natural and effective interactions. Zheng et al. [271] developed MT-Bench, a multi-turn benchmark evaluating
+eight categories (writing, roleplay, extraction, reasoning, mathematics, coding, STEM, and humanities) using LLMs as
+evaluators. Extending this work with a million-conversation dataset across 25 LLMs [270], Kwan et al. [103] identified
+four key interaction patterns: recollection, expansion, refinement, and follow-up. Bai et al. [14] further contributed a
+three-tier taxonomy (Perceptivity, Adaptability, Interactivity) analyzing 4,208 turns across 1,388 dialogues.
+These interaction patterns demonstrate how LLMs progressively build context, enrich content, refine responses, and
+guide conversations in multi-turn dialogues. The three-tier taxonomy further clarifies their comprehensive capabilities
+and adaptive strategies across diverse tasks and contexts.
+2.1.3
+User Experience and Safety. Evaluating user experience and safety in multi-turn conversations demands specific
+considerations, such as keeping users engaged through flexible feedback that matches their changing intention, and
+strengthening protections against risks that grow worse in stacked contexts—such as mix-ups in references or ongoing
+attacks. These points matter because drawn-out talks can turn small hiccups into big drop-offs or spread quiet dangers
+into chain reactions, pushing for evaluation methods that track the full flow of interactions instead of just quick
+snapshots.User experience evaluation in multi-turn agents [148] has evolved with Xu et al. [239]’s human-reaction
+model for measuring dialogue engagement, while Liu et al. [131] expanded this to LVLMs through a three-level
+capability hierarchy. Safety concerns [18, 213] are addressed by the CoSafe dataset proposed by Yu et al. [248], revealing
+vulnerabilities to coreference-based attacks. Additionally, prompt leakage threats [5] highlight the need for robust
+privacy and intellectual property protection. Dong et al. [49] explore the impact of backdoor attacks on multi-turn
+conversational agents, which could result in harmful, biased, or misleading outputs. The work by Mehrabi et al. [143]
+demonstrates that agents, when exposed to imperceptible toxic triggers, can produce content that is unintentionally
+offensive or harmful. These findings underscore the critical importance of comprehensive safety evaluation for LLM-
+based agents in multi-turn conversations, particularly when deployed in high-stakes domains such as medicine or
+education where such evaluations become essential for responsible implementation. A comprehensive safety evaluation
+should systematically test a multi-turn agent’s resilience against coreference attacks, prompt leakage, backdoor insertion,
+and stealthy toxic triggers, simulating each threat scenario to validate robust, harm-free performance.
+2.2
+Evaluating The Action and Tool-use Components of LLM-based Agents for Multi-turn Conversation
+The evaluation of action and tool-use components must address a hierarchy of challenges: from the fundamental
+capability to execute commands, to the complexity of reasoning across turns, and finally to the trustworthiness of
+the outcomes. In multi-turn dialogues, agents act as bridges between user intent and external execution. This role
+necessitates a three-layered evaluation framework. First, the agent must demonstrate basic proficiency in identifying
+and executing discrete external commands, serving as a functional interface [161, 193]. Second, beyond isolated actions,
+the agent must sustain a coherent "chain of execution" where outputs from one turn inform the inputs of the next,
+requiring sophisticated multi-step reasoning [57, 66, 174, 176]. Finally, as agents gain the power to act, the risk of
+"action hallucination"—invoking non-existent tools or misinterpreting outputs—grows, making reliability a critical
+safety constraint [36, 263].
+Manuscript submitted to ACM
+
+--- PAGE 8 ---
+8
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+Based on this hierarchical necessity, representative works are categorized into three dimensions: (1) API Interaction
+and Dynamic Tool-Use, which evaluates agents’ ability to adapt to different tools and perform tasks without explicit
+instructions; (2) Multi-step Tool Selection and Reasoning, which includes frameworks and datasets for assessing LLM-
+based agent ability to select and apply multiple tools across sequential, multi-turn interactions; and (3) Reliability and
+Hallucination in Tool-Use, which assesses accuracy and examines scenarios of incorrect outputs due to tool response
+misinterpretation.
+2.2.1
+API Interaction and Dynamic Tool-Use. Evaluating API interaction and dynamic tool-use requires a dual focus
+on interaction precision and adaptive orchestration. Specifically, the evaluation must verify whether an agent can
+accurately map user intents to specific API calls while also assessing its capacity to autonomously plan and chain
+tools for complex, unseen tasks without rigid instructions. In this context, Xu et al. [241] evaluate LLMs’ performance
+in intent recognition, response selection, and tool utilization, highlighting their ability to access real-time data and
+maintain context across conversation turns, though with varying proficiency. Shen et al. [190] showcase ChatGPT’s
+capacity for task planning by integrating multiple AI models across diverse domains to enhance performance. Patil
+et al. [170] improve API interaction accuracy and adaptability by incorporating Torch and TensorFlow APIs alongside a
+real-time document retriever, enabling precise and dynamic tool usage. HuggingGPT [190] further demonstrates the
+effective orchestration of multiple AI models for handling complex tasks. Mialon et al. [147] propose benchmark called
+GAIA that test agent’s proficiency in tool use by presenting question on real world that require long sequences action
+and API interaction.To summarize, those studies show that API interaction and dynamic tool-use can be evaluated
+from multiple perspectives, including intent recognition and response selection accuracy; context preservation and
+consistent tool invocation; real-time data integration and precise document retrieval and long-sequence API chaining
+proficiency and accuracy.
+2.2.2
+Multi-step Tool Selection and Reasoning . Multi-step tool use requires the agent’s "chain of thought" in action. It
+is not enough to select the right tool once; the agent must demonstrate contextual awareness to know when tools are
+needed, sequential logic to order them correctly across turns, and domain resilience to maintain this logic in specialized
+fields like math or coding. MetaTool [85] evaluates LLMs’ tool awareness and decision-making using the ToolE dataset,
+which tests single- and multi-tool scenarios. It highlights challenges in tool selection, revealing gaps in LLM capabilities.
+Wang et al. [225] introduced MTU-Bench to assess multi-tool usage and multi-step interactions across scenarios,
+including single- and multi-turn tasks, enhancing action execution in conversations. Nijkamp et al. [157] proposed
+a program synthesis benchmark focusing on breaking down complex programming tasks, while Wang et al. [226]
+developed a Python-based benchmark for evaluating tool-use in responses. Mathematical reasoning benchmarks were
+introduced by Kurtic et al. [102] and Sun et al. [207], focusing on dialogue contexts. Guo et al. [68] designed a benchmark
+for assessing multi-turn tool-use in Chinese societal applications, and Zhuang et al. [275] emphasized open-ended tool
+usage in question answering. Lastly, Huang et al. [81] proposed a comprehensive benchmark to evaluate the full tool-use
+process, including planning and creation in complex tasks. These studies suggest that a unified evaluation framework
+for multi-step tool selection and reasoning should assess invocation precision, operational efficiency, and error recovery.
+It should also evaluate tool awareness, planning capability, execution accuracy, and multi-turn coherence.
+2.2.3
+Reliability and Hallucination in Tool-Use. In tool-use scenarios, hallucinations are not merely textual inaccuracies
+but functional failures that can trigger unintended actions. Therefore, reliability evaluation must transcend simple error
+Manuscript submitted to ACM
+
+--- PAGE 9 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+9
+Memory
+Memory Spans
+Turn Memory
+Wang et al. [221], Shen et al. [189], Cai et al. [24]
+Conversation Memory
+Leng et al. [109], Chen et al. [34],
+Maharana et al. [140], Zhang et al. [266],
+Liu et al. [130]
+Permanent Memory
+Castillo-Bolado et al. [28], Huang et al. [86],
+Fu et al. [55]
+Memory Forms
+Textual Form
+Complete Interaction
+Zhang et al. [260], Wang et al. [230],
+Huang et al. [82], Li et al. [111],
+Maharana et al. [140], Lei et al. [108],
+Pal et al. [166], Tworkowski et al. [215],
+Bae et al. [13]
+Recent Interaction
+Liang et al. [119], Cao [25],
+Hoxha and Thanasi-Boçe [79],
+Wang et al. [224]
+Retrieved Interaction
+Sarch et al. [185], Park et al. [169],
+iunn Ong et al. [88], Zhong et al. [273],
+Johnson et al. [95], Liu et al. [129],
+Wang et al. [227], Modarressi et al. [151]
+External Interaction
+Xu et al. [241], Qin et al. [176]
+Parametric Form
+Fine-tuned Memory
+Zhang et al. [254], Li et al. [110],
+Tan et al. [210], Fountas et al. [54]
+Memory-editing
+Mitchell et al. [149], Qiao et al. [175],
+Zeng et al. [249], Tack et al. [208],
+Mao et al. [141]
+Fig. 4. Taxonomy of Evaluation Memory of LLM-Based Agents in Multi-Turn Conversations.
+counting to establish a safety perimeter, requiring protocols that simultaneously diagnose the root causes of failure and
+enforce strict confidence thresholds before action execution [127, 154].
+Zhang et al. [263] introduce a benchmark addressing hallucinations through depth, involving multi-level diagnostics
+like solvability detection and missing-tool analysis, and breadth, focusing on toolset limitations. Cao [27] propose
+reducing hallucinations at the reasoning stage using soft and hard evaluation methods. In the hard approach, similarity
+scores between retrieved knowledge and confidence levels are calculated; responses are only provided if the threshold
+is met, ensuring precision. These studies showed us when evaluating the reliability and hallucination in tool-use, it is
+essential to comprehensively assess tool limitations, model calibration during reasoning, and multi-level diagnosis of
+hallucination.
+2.3
+Evaluating the Memory of LLM-based Agents For Multi-turn Conversation
+Memory in agent is not merely a storage unit but a dynamic cognitive resource that bridges the gap between transient
+interactions and enduring persona continuity. Evaluating this capability requires a dual perspective: a temporal hierarchy
+that dictates how long information persists, and a representational strategy that determines how efficiently it is accessed.
+In multi-turn conversations, the agent faces a constant trade-off: retaining everything creates cognitive overload, while
+discarding too much breaks continuity. The span of memory resolves this by categorizing information urgency—from
+immediate turn-level buffers to permanent knowledge stores [75]. Simultaneously, the form of memory addresses the
+retrieval bottleneck; evaluating whether data should be kept as explicit, searchable text or internalized into the model’s
+parameters directly impacts the agent’s adaptability and inference speed [133, 247].
+Representative studies can be classified into two dimensions, as illustrated in Figure 4: (1) Memory Span, which
+examines the temporal scope of memory, spanning individual turns, entire conversations, and long-term persistence;
+and (2) Memory Forms, which delves into the representations and implementation of memory.
+Manuscript submitted to ACM
+
+--- PAGE 10 ---
+10
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+2.3.1
+Memory Spans. Memory in LLM-based agents operates across a temporal hierarchy that mirrors human cognitive
+architecture: from immediate awareness (turn memory) that anchors the agent within a single exchange, to sus-
+tained context (conversational memory) that weaves coherence across extended dialogues, and finally to persistent
+knowledge (permanent memory) that transcends individual sessions to support long-term personalization. Effective
+evaluation of these memory spans demands distinct but complementary criteria: turn, conversation, and permanent
+memory. Turn memory captures details within a single dialogue turn; for instance, in Figure 1, when a user requests
+boutique hotels in Paris, the agent’s action (SearchWeb) and its results are recorded, enabling appropriate responses
+based on the immediate context [221]. Shen et al. [189] emphasizes the importance of context and dialogue history for
+coherence, while Cai et al. [24] introduces a sensory memory module that converts the current utterance into word- and
+sentence-level embeddings.These studies showed that effective evaluation of turn memory requires emphasize dynamic
+and accurate per-turn updates, efficient retrieval and management of stored context, and tangible improvements in task
+performance within each dialogue turn.
+Meanwhile, conversational memory extends this retention across multiple turns by tracking user preferences
+and details throughout extended dialogues, with benchmarks like LongEval [109] and SocialBench [34] assessing
+retention over 40+ utterances, and Maharana et al. [140] demonstrating dialogues spanning 600 turns and 16K tokens
+by incorporating question answering for factual recall, event summarization for temporal reasoning, and multimodal
+generation for persona consistency. In addition, Zhang et al. [266] developed QA pairs from simulated conversations
+and Liu et al. [130]’s RAISE architecture enhances ReAct with dual memory components for improved context tracking.
+Xu et al. [240] shed light on long-term conversations, examining scenarios where interlocutors converse intermittently
+over multiple sessions, gradually accumulating shared context. Jang et al. [89] extend the timeframe from the initial few
+days to intervals ranging from hours to years, illustrating how memory retention can scale over significantly varied time
+spans. Similarly, Maharana et al. [140] target conversations lasting multiple months, filling an essential gap between
+short-term interactions and long-range, multi-year studies. To summarize, Effective evaluation of conversational
+memory requires focusing on long-term context retention, integration for consistent and coherent responses, and
+adaptability in memory retrieval. Benchmarks that test extended dialogues, factual recall, and temporal reasoning over
+varied timeframes are essential to ensure robust and scalable conversational performance.
+Permanent memory enables the agent to retain critical information across conversations, fundamentally supporting
+long-term interactions; for example, [28] showcases an agent storing a user’s preference for boutique hotels near historic
+landmarks to manage concurrent tasks and context switches, while Huang et al. [86] introduced Memory Sandbox for
+interactive, user-controlled memory management, and Fu et al. [55] propose a three-part pipeline—experience selector,
+insight generator, and insight selector—to extract task-relevant memory. These studies showed us that evaluating
+memory spans in LLM agents requires assessing how effectively they retain and utilize information across turn,
+conversational, and permanent memory. Key aspects include memory capacity, retention over extended dialogues,
+cross-session consistency, and the ability to recall and apply facts, preferences, and events under different scenarios.
+2.3.2
+Memory Forms. The architectural choice of memory representation fundamentally determines an agent’s capacity
+for context retention, retrieval efficiency, and adaptability across diverse interaction scenarios. It can be broadly
+categorized into textual and parametric forms [265]. Textual forms include complete interaction—which retains the
+entire dialogue history for complex planning tasks and extended reasoning (illustrated in Figure 5), with examples in
+[82, 230, 260] and further evaluated by Li et al. [111] and Maharana et al. [140] via the LoCoMo dataset and evaluation
+frameworks in [13, 108, 166, 215]), recent interaction—which preserves only the most immediate exchanges to balance
+Manuscript submitted to ACM
+
+--- PAGE 11 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+11
+Recent Interactions
+Retrieved Interactions
+External Interactions
+Keep Recent
+Interaction
+Early User & Agent Interaction
+Current User & Agent Interaction
+Complete Interactions
+"What’s the weather like today?"
+Database
+Keep All
+Interaction
+Database
+Discard
+Database
+"It’s sunny and 25°C."
+User & Agent Interaction at Turn 1
+User & Agent Interaction at Turn 2
+”I’d like to go to the park"
+“If you want to know about 
+the traffic situation at the 
+park, I can help you check 
+that.”
+"What’s the weather like today?"
+"It’s sunny and 25°C."
+”I’d like to go to the park. 
+Should I wear a light jacket for 
+the walk?"
+“I don’t have the weather 
+details. Could you confirm if 
+it’s still sunny or if the 
+temperature has changed?
+Time gap over 24h
+"I'm planning my weekend 
+adventure, but I'm not sure 
+whether to try something new.”
+"Based on our earlier 
+conversation where you 
+mentioned loving the 
+challenge of rock climbing, 
+you might enjoy combining a 
+hiking trip with a rock 
+climbing excursion at a 
+scenic spot. 
+User & Agent Interaction
+Recall Relevant
+Interaction
+” I tried rock climbing last 
+summer, and despite the 
+challenge, I absolutely loved 
+the thrill!"
+“That’s great to hear! It 
+sounds like you really enjoy 
+adventurous and 
+challenging activities.”
+Previous User & Agent Interaction
+"I just snapped a photo of a 
+handwritten equation. Can 
+you read it?
+"Sure, (The agent uses its 
+image recognition 
+function.) I detected the 
+equation: 2x² + 3x - 5 = 0."
+API Usage
+API Response
+Math Tool
+Code Interpreter Image Recognition
+Web Search
+….
+"Great! Now, can you solve 
+this equation for me?"
+“The solutions are 
+approximately x = 1, -2.5."
+Fig. 5. Four Types of User-Agent Interactions [265]: Complete Interactions: This refers to the database storing all interactions
+between the user and the agent. Every conversation or action is captured and retained for future reference; Recent Interactions:In
+this case, if the user asks for weather details and the time gap exceeds 24 hours, the information is discarded.; Retrieved Interactions:
+This occurs when the agent recalls past interactions.External Interactions: In this scenario, the user uploads an image, and the
+agent uses image recognition to analyze the content. The agent might then use a math tool to solve an equation that is written on the
+image.
+context retention with computational efficiency (as implemented in the SCM system of [119], the TiM framework
+in [79], DiagGPT [25], and discussed in [199, 224]), retrieved interaction—which selectively recalls dialogue segments
+based on semantic relevance, contextual significance, and thematic coherence (using methods such as cosine similarity
+in [169, 185], semantic similarity in [88], and enhanced by frameworks like MemoryBank [273] with FAISS [95],
+thought-based retrieval in [129], RecMind [227], and RET-LLM [151]), and external interaction—which integrates
+external tools and APIs for dynamic data retrieval (as shown in [176, 241]).These studies showed that evaluating textual
+memory demands examining coverage of full-history retention, context completeness versus efficiency for recent
+windows, precision and recall in selective retrieval, and correctness and latency when integrating external data. In
+contrast, parametric forms encode memory directly within model parameters, thereby circumventing context length
+constraints; this category comprises fine-tuning approaches—demonstrated by Zhang et al. [254], [110], Tan et al.
+[210], and [54]—and memory editing techniques that allow targeted modification of parameters, as proposed by
+[149], [175], [249], [208], and [141] (also discussed in [265]). Collectively, these diverse memory forms enable agents
+to maintain coherence, personalize responses, and enhance overall performance in multi-turn conversations. These
+studies demonstrated us that evaluating memory forms includes the capacity and retrieval accuracy of different textual
+Manuscript submitted to ACM
+
+--- PAGE 12 ---
+12
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+Planner
+Task Modeling
+Task Representation
+Testón and R-Moreno [211],
+Singh et al. [198],
+Zhang et al. [262], Lyu et al. [138]
+Context Modeling
+Feng et al. [52], Zhang et al. [252],
+Xiao et al. [237], Li et al. [112], Fu et al. [56],
+Xing and Gulla [238], Wang et al. [231]
+Task Decomposition
+Huang et al. [84], Wang et al. [229],
+Shen et al. [190], Wang et al. [223],
+Singh et al. [197], Srinivasan et al. [203],
+Chen et al. [37], Zhang et al. [257],
+Wu et al. [234], Prasad et al. [173],
+Dagan et al. [45], Kwon et al. [105]
+Adaptation and Control
+Talha Selamet and Tümer [209],
+Okubo and Takahashi [158],
+Hao et al. [73], Huang et al. [83],
+Liu et al. [128], Muise et al. [153]
+Reflection
+Plan Verification
+Yao et al. [246], Zhang et al. [264], Van et al. [216],
+Zheng et al. [272], Madaan et al. [139], Cao [26]
+Plan Selection
+In-generation Selection
+Cheng et al. [39], Testón and R-Moreno [211],
+Shi et al. [192], Liu et al. [136],Li et al. [112],
+Sun et al. [206], Wang et al. [219],
+Gu et al. [65], Light et al. [120]
+Post-generation Selection
+Yao et al. [245], Besta et al. [19],
+Kargupta et al. [98], Xiao and Wang [236],
+He et al. [76], Zhao et al. [269], Liu et al. [124]
+Fig. 6. Taxonomy of Evaluation Planner of LLM-Based Agents in Multi-Turn Conversations.
+forms (full-history, recent, retrieved, external), the adaptability and updating control of parametric memory, and the
+trade-offs between efficiency, generalization, and scalability.
+2.4
+Evaluating the Planner of LLM-based Agents For Multi-turn Conversation
+To rigorously evaluate the planner in multi-turn conversations, we view the planning process not as a linear pipeline,
+but as a continuous control loop comprising four essential dimensions (see Figure 6): First, the agent must establish a
+grounded understanding of the environment and objectives, acting as the foundational map for interaction. Second, to
+bridge the gap between high-level intent and low-level execution, the agent must possess the architectural ability to
+dismantle complex goals into manageable sequences. Third, as conversations are inherently non-stationary, the planner
+requires the elasticity to navigate shifting user intents and environmental feedback in real-time [84]. Finally, to ensure
+reliability and safety, the system must employ metacognitive mechanisms to validate paths and select optimal strategies
+before and during execution. This framework organizes our analysis of the planning pipeline, detailed as follows:
+Task Modeling, which examines both Task Representation (defining task conceptualization [84]) and Context Modeling
+(capturing situational awareness for planning); Task Decomposition, which analyzes strategies for breaking complex
+tasks into executable sub-components [264]; Adaptation and Control, which assesses dynamic response capabilities
+during multi-turn interactions [153]; and Reflection, which evaluates verification and selection mechanisms through
+Plan Verification (checking execution feasibility)[264] and Plan Selection via In-Generation filtering or Post-Generation
+evaluation.
+2.4.1
+Task Modeling. Task modeling lays the groundwork, but specific considerations—like framing tasks with sharp
+clarity to lock in goals and anchoring context to track evolving details—are essential to avoid early mix-ups that
+ripple into full breakdowns.These steps matter because fuzzy starts or lost threads can derail the whole conversation,
+demanding evaluations that check not just what’s defined but how it holds up over turns. This effort involves two
+Manuscript submitted to ACM
+
+--- PAGE 13 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+13
+fundamental aspects: Task Representation and Context Modeling. Task Representation encompasses the clear delineation
+of activities the agent must execute, including objectives, actions, and expected outcomes, thereby empowering effective
+multi-turn conversations. For example, Testón and R-Moreno [211] presents MA-LAMA, a multi-agent temporal
+planner that uses a factored, centralized approach to translate temporal tasks into constrained snap-actions, while [198]
+integrates classical planners with LLMs to improve goal decomposition for two agents, and LaMMA-P [262] utilizes a
+Language Model-Driven Multi-Agent PDDL Planner for effective task management. Additionally, a Planner-Reasoner
+framework for multi-task reasoning agents is introduced in Lyu et al. [138]. In parallel, Context Modeling pertains to
+the agent’s ability to preserve and leverage contextual information throughout interactions, ensuring responses remain
+coherent and contextually appropriate. Proficient context modeling monitors antecedent interactions, user preferences,
+and influential details, as demonstrated in [52]. The MNDB model [252] employs a ternary-grounding network to
+simulate natural conversations, while an optimization strategy using self-contained distractions is proposed in [238] for
+enhanced performance. Moreover, Xiao et al. [237] formalizes workflow knowledge to mitigate context hallucinations,
+and a planner predicting continuous action vectors based on the last-token embedding is detailed in [112]. Structural
+models that integrate state recognizers and structure planners [56], as well as the Meta Decision Transformer (Meta-DT)
+for offline meta-reinforcement learning [231], further bolster context modeling capabilities. Previous studies showed
+us that evaluating task modeling in LLM agents requires rigorous assessment of how tasks are represented and how
+context is modeled. Key aspects include clarity in structured action planning and dynamic adaptation to evolving
+objectives and constraints. Robust evaluation should track multi-turn coherence, context utilization, and success rates
+across diverse scenarios to reveal the agent’s ability to plan, execute, and maintain context throughout complex tasks.
+2.4.2
+Task Decomposition. Task decomposition is pivotal for manageable execution in complex environments, requiring
+planners to balance three critical dimensions: granularity (the resolution of subtasks), interdependency (the logical
+coupling between actions), and dynamism (the ability to restructure plans on-the-fly). Earlier approaches focused on static
+breakdowns, such as 3D structure decomposition [203] and prompt-based planning strategies that outline sequential
+steps [190, 197, 223]. More recent recursive methods like ADaPT adjust granularity based on LLM capabilities [173],
+while MLDT employs multi-level decomposition specifically for spatial planning [234]. To address interdependency,
+neuro-symbolic methods such as LLM-DP combine traditional planning with LLMs to maintain logical coherence
+[45, 105], and TDAG employs a graph-based framework to manage complex subagent interactions [229]. Finally, for
+dynamism, PoT offloads computations to external interpreters to reduce burden [37], whereas D-PoT actively adjusts
+decomposition trees via environmental feedback [257]. Rigorous evaluation must therefore measure these specific
+aspects: adaptive decomposition strategies, the precision of subtask division, coordination mechanisms, and feedback
+utilization, ensuring agents can effectively decompose and manage complex tasks in real-world settings.
+2.4.3
+Adaptation and Control. As these agents engage in prolonged interactions, they must demonstrate a robust
+capacity to recalibrate their responses based on evolving contextual cues and user feedback. It requires a deep un-
+derstanding of the interplay between environmental dynamics and user-specific goals, enabling agents to maintain
+relevance and coherence throughout prolonged interactions. We classify existing research based on the environment in
+which the agent operates. For non-stationary environments, the MARL-CD approach [209] detects context changes and
+adjusts planning strategies, while the action graph planner [158] captures state transitions for strategy updates. User
+intention adaptation employs reasoning path visualization [73] and epistemic planning frameworks [83] that generate
+action trees from sensor data. The LARA framework [128] enhances intent classification through conversation history
+analysis. Muise et al. [153] introduces declarative agents using planning technology to dynamically adapt dialogues,
+Manuscript submitted to ACM
+
+--- PAGE 14 ---
+14
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+eliminating specified dialogue trees manually.To Effectively evaluating of adaptation and control centers on their ability
+to sense shifting environments and user goals, respond with dynamic re-planning, and maintain coherence. Effective
+assessment should measure interactive adjustment strategies and goal alignment under uncertainty or context change
+to ensure planners remain relevant and coherent in evolving scenarios.
+2.4.4
+Reflection. Reflection serves as the metacognitive safeguard in the planning pipeline, ensuring that agents do not
+merely generate actions but rigorously evaluate their validity and optimality before and during execution.This dimension
+operates through two complementary mechanisms: Plan Verification and Plan Selection. Specifically, Plan Verification
+assesses the feasibility and potential outcomes of proposed actions to ensure alignment with the agent’s goals and
+constraints, thereby identifying pitfalls before execution. Innovative approaches support this process: React [246]
+enables guided reasoning with real-time validation; strategic planning and inductive reasoning mechanisms help narrow
+possibilities [264]; and model checking techniques address critical issues like deadlocks and safety violations in multi-
+agent systems [216]. Further, frameworks such as Critic-CoT [272] and the Self-Refine process [139] facilitate iterative
+refinement, while graph-based methods [26] merge similar reasoning steps to form a comprehensive representation
+of the problem-solving landscape. In parallel, Plan Selection is broadly divided into in-generation selection and
+post-generation selection. In-generation selection involves choosing the optimal plan during solution formulation;
+for example, MultiESC [39] employs a lookahead strategy for emotional support dialogues, MA-LAMA [211] segments
+tasks into independent search phases, and techniques using Dialogue Action Tokens (DAT) [112] alongside Direct
+Multi-turn Preference Optimization (DMPO) [192] enhance goal-directed planning.
+Additionally, the Dynamic LLM-Agent Network (DyLAN) [136] enables dynamic inference-time agent selection
+with early-stopping to optimize responsiveness, while approaches like AdaPlanner [206], PLANSEARCH [219], and
+Plan, Generate and Match (PGM) [65] further improve candidate plan evaluation. In contrast, post-generation selection
+leverages structured reasoning frameworks such as Tree of Thoughts (ToT) [244] and Graph of Thoughts (GoT)
+[19] to facilitate multi-path exploration and self-reflection, while human-in-the-loop systems like LLM A* [236] and
+dialogue systems generating global paths [124] enhance transparency, and reinforcement learning techniques optimize
+action space relevance [76]. These integrated mechanisms collectively empower LLM-based agents to refine their
+decision-making capabilities, adapt to dynamic contexts, and improve overall performance in complex scenarios [191].
+To summarize, Reflection in planner evaluation centers on verifying plan feasibility and safety before execution,
+and selecting the best plan through both in-generation and post-generation strategies. Effective reflection combines
+automated validation, iterative refinement, and structured multi-path reasoning to enable adaptive and reliable decision-
+making progress.
+3
+How to evaluate? The evaluation methodologies and data
+Evaluating LLM-based agent in multi-turn scenario involves a variety of methodologies, each with its own strengths and
+limitations. These systems are complex, requiring evaluation methods that can capture their dynamic and interactive
+nature. Table 2 and Table 3 summarize recent related benchmarks and datasets.
+3.1
+Evaluation Data
+High-quality evaluation data serves as the prerequisite for robust benchmarking, necessitating a dual focus on construct-
+ing realistic conversational scenarios and establishing precise labeling standards to accurately gauge agent capabilities.
+Here, we focus on the methodologies for generating and annotating conversation data used to evaluate the LLM-based
+Manuscript submitted to ACM
+
+--- PAGE 15 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+15
+Evaluation Data
+Conversation Data Generation
+Generation of Next Turn Response
+Lin et al. [122], Chae et al. [29],
+Olabiyi et al. [159],
+Abercrombie and Batista-Navarro [2],
+Zhang et al. [253], Goplerud [63],
+Kim et al. [99], Moniri et al. [152]
+Generation of Tool-Use Data
+Shim et al. [195], Golany et al. [61],
+Arcadinho et al. [10], Li et al. [116],
+Gopalakrishnan et al. [62]
+Generation of Query Rewritten Data
+Al-Thani et al. [6], Liu et al. [126]
+Generation of Fact Check Data
+Atanasova et al. [12], Tian et al. [212],
+Setty and Setty [188], Chaudhury et al. [33]
+Conversation Data Annotation
+Next Turn Response As The Annotation
+Merdivan et al. [145], Liu et al. [135],
+Deng et al. [46], Ghazarian et al. [59],
+Liu et al. [131], Duan et al. [50]
+Tool-Use and Function Calls in LLMs
+As the Annotation
+Xu et al. [241], Patil et al. [170],
+Shen et al. [190], Liu et al. [125],
+Li et al. [114], Wang et al. [225]
+Query Rewritten and Retrieved Items
+As The Annotation
+Su et al. [205], Mo et al. [150],
+Aliannejadi et al. [9]
+Fact Check Data As The Annotation
+Sathe and Park [187], Gupta et al. [69],
+Wang et al. [228], Zhao et al. [268],
+Sathe et al. [186]
+Fig. 7. Taxonomy of Evaluation Data for LLM-based Agents in Multi-Turn Conversations.
+agents. The evaluation taxonomy categorizes the data into two primary dimensions: Conversation Data Generation
+and Conversation Data Annotation. In the former, processes include the generation of next turn responses to
+simulate natural multi-turn interactions, the creation of tool-use data reflecting how agents utilize tools and APIs
+during conversations, the production of query rewritten data to evaluate the adaptation or reframing of user inputs,
+and the generation of fact check data to test the agent’s ability to verify and present factual information accurately. In
+the latter, annotation processes are applied to ensure the generated data can be effectively used for evaluation; these
+involve annotating the expected next turn response, capturing how tools and function calls are employed by the agent,
+marking rewritten queries and retrieved items to assess alignment with user intent and data relevance, and verifying
+factual accuracy through fact checks, as briefly represented in Figure 7.
+3.1.1
+Conversation Data Generation. Automated generation of multi-turn dialogue data reduces manual annotation
+while ensuring metrics such as turn-level coherence and semantic relevance [94]. Key challenges include maintaining
+contextual consistency and adapting to dynamic intent shifts [36]. Approaches include Next Turn Response Data
+methods that generate context-aware replies using dialogue state representations via ISU [61], hierarchical attention in
+HMAN [122], chain-of-thought reasoning in CoT Distillation [29], and adversarial training in hredGAN [159]; coherence
+is further enhanced with Last Utterance-Context Attention [253]. Debate frameworks such as DEBATE [99] along
+with multi-agent systems [2, 3, 63] and judge-based models [152] further refine responses. In addition to standard
+conversation data generation, advanced techniques for tool-use, query rewriting, and fact checking have emerged as
+areas of particular interest. Some of representative studies are as follows:
+• Tool-Oriented Dialogue Generation: Automated pipelines, such as ToolDial [195], establish dialogue states
+and actions directly from API documentation. Additionally, methods generating diverse test scenarios using
+LLMs and intermediate graphs are highlighted in Arcadinho et al. [10], while manually annotated datasets such
+Manuscript submitted to ACM
+
+--- PAGE 16 ---
+16
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+Evaluation Metrics
+Annotation-based Evaluation
+Annotation As A Reference for Quality Evaluation
+Traditional Metrics
+Papineni et al. [167], Post [172],
+Lin [121], Lavie and Agarwal [106]
+Advanced Metrics
+Zhang et al. [258], Kamal Eddine et al. [97],
+Gao et al. [58], Phy et al. [171],
+Banerjee et al. [16]
+Gusev [70], Gritta et al. [64],Zhou et al. [274],
+Luo et al. [137], Mehnaz et al. [142],
+Komma et al. [101],Budzianowski et al. [21],
+Merdivan et al. [146], Zhang et al. [264],
+Mehri et al. [144], Zhang et al. [256]
+Annotation As The Exact Result For Matching
+Han et al. [72],
+Xing and Gulla [238], Zhang et al. [255],
+Yang et al. [243], Dong et al. [48], Wu et al. [233],
+Budzianowski et al. [22], Byrne et al. [23]
+Annotation-free Evaluation
+Point-wise Response Scoring
+Jones et al. [96], Ferron et al. [53], Lin and Chen [123],
+Fan et al. [51], Goh et al. [60], Yadav and Kaushik [242],
+Zhang et al. [267], Li et al. [118], A [1],
+Shi et al. [194], Ren et al. [182], Jia et al. [93]
+Pair-wise or List-wise Response Scoring
+Kim et al. [100], Ruiz-Dolz et al. [184],
+Liu et al. [132], Bai et al. [15],
+Lee et al. [107], Hunter [87], Herbrich et al. [78],
+Park et al. [168], Li et al. [113],
+Yadav and Kaushik [242], Banerjee and Lavie [17],
+Robertson [183],Chan et al. [30]
+Fig. 8. Taxonomy of Evaluation Metrics for LLM-based Agents in Multi-Turn Conversations.
+as DailyDialog [116] and Topical Chat [62] provide critical evaluation benchmarks. For further insights into
+tool-based data generation, see Tool-Based Dialogue Innovations.
+• Query Rewritten Techniques in Dialogue Generation: Scalable Query Rewritten Data is produced by
+refining queries through selective contextual integration [6] and self-supervised learning [126].
+• Factual Verification Methods for Dialogue Generation: Concurrently, Fact Check Data employs veracity
+prediction with explanation generation [12], integrating LLM pre-trained knowledge with dynamic evidence re-
+trieval [212], automated question generation pipelines [188], and corrector modules to ensure factual consistency
+[33]. To explore fact-checking methods in dialogue systems, please visit Fact Checking in AI.
+3.1.2
+Conversation Data Annotation. Data annotation is crucial for evaluating multi-turn dialogues by labeling user
+queries, system responses, and conversation flow to create benchmarks that reflect human judgment. Annotation
+includes Next Turn Response As Annotation: Benchmarks such as HUMOD [145] (28,500 dialogues) and MMDU [135]
+(27 dialogue turns) assess context preservation. Ghazarian et al. [59] emphasize measuring context retention, while
+ConvBench [131] and BotChat [50] compare LLM outputs against human standards. The dataset in [46] transforms
+single-turn prompts into multi-turn exchanges .Tool-use and Function Calls in LLMs As annotation: ToolBench [241]
+tests API call generation, and Patil et al. [170] use AST matching to assess hallucination errors. HuggingGPT [190]
+orchestrates model interactions, while Liu et al. [125] and Li et al. [114] benchmark multi-turn API interactions. MTU-
+Bench [225] evaluates tool usage over multiple turns. Query Rewritten and Retrieved Items as Annotation: Su et al. [205]
+collect annotations where human annotators rewrite utterances to clarify intent. In a similar vein, Mo et al. [150]
+leverage rewritten queries with relevance judgments, while Aliannejadi et al. [9] annotate past utterances to identify
+useful items for interpreting current queries. Lastly Fact-Checking Annotation in Dialogue Evaluation Fact-checking
+annotations verify accuracy using document-level claim analysis [187]. Gupta et al. [69] introduce the DialFact dataset
+(22k claims with Wikipedia evidence), while multi-stage schemes [228] enable turn-by-turn evaluation. Zhao et al. [268]
+present the BELIEF benchmark, and BERT-based models trained on WikiFactCheck-English [186] automate verification.
+Manuscript submitted to ACM
+
+--- PAGE 17 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+17
+3.2
+Evaluation Metrics
+Robust evaluation metrics serve as the critical yardstick for quantifying agent intelligence and interaction quality,
+necessitating a framework that encompasses both rigorous annotation-based benchmarks and scalable annotation-free
+methodologies. This section reviews evaluation metrics and methods for assessing multi-turn conversational agents, as
+briefly illustrated in Figure 8 and Figure 9 provides a concrete example of how these metrics are applied in practice.
+The evaluation approaches are primarily divided into two categories: Annotation-based Evaluation, which relies on
+pre-labeled data to benchmark responses, and Annotation-free Evaluation, which automates scoring without the need
+for manual labels. Annotation-based methods provide detailed, human-curated insights into dialogue quality but are
+resource-intensive and can be limited by subjective biases in annotation. In contrast, annotation-free metrics leverage
+self-supervised learning and real-time adaptation to offer scalable evaluations across diverse dialogue contexts, although
+they may initially require robust training data for optimal performance. This shift towards automation in evaluation
+not only reduces costs but also enhances scalability, making it feasible to assess conversational agents in real-world,
+dynamic environments with greater efficiency and adaptability. A comparison between two method is at Table 1.
+Table 1. Comparison of Annotation-based vs. Annotation-free Method
+Aspect
+Annotation-based Evaluation
+Annotation-free Evaluation
+Approach / Data
+• Relies on expert-annotated reference out-
+puts
+• Uses fixed labels (e.g. annotated intents,
+entities) for exact matching.
+• Uses model-based metrics (e.g. LLM scor-
+ing of relevance, coherence).
+• Can perform direct, pairwise or listwise
+comparisons without gold labels.
+Advantages
+• High Precision: Ground-truth refer-
+ences ensure accurate scoring.
+• Interpretability: Clear semantics of an-
+notated labels guide evaluation.
+• Flexibility: Adaptable to open-ended
+qualities without new data.
+• Automation: Easily applies to new do-
+mains without annotation overhead.
+Disadvantages
+• Costly & Slow: Requires extensive hu-
+man effort and time to produce ground
+truth label.
+• Bias: Subject to annotator bias and low
+inter-annotator agreement.
+• Reliability & Bias Issues: LLM evalua-
+tions can be inconsistent and biased.
+• Per-Query Cost: API latency or usage
+costs for large LLM calls.
+Flexibility & Cover-
+age
+• Rigid: Exact matching penalizes correct
+but unannotated responses.
+• Static: Hard to cover new scenarios with-
+out fresh annotations.
+• Adaptive: Can evaluate novel or broad
+cases via prompt design.
+• Broad Scope: Judges subjective and
+multi-dimensional aspects dynamically.
+3.2.1
+Annotation-based Evaluation. Annotation-based evaluation relies on expert-curated data as benchmarks for
+assessing an agent’s performance, as demonstrated in recent studies [70]. Broadly, annotations serve two key functions:
+• Annotation as a Reference for Quality Evaluation: Annotations are fundamental for evaluating conversa-
+tional models. For example, Gusev [70] introduce a role-playing framework that aligns automated metrics with
+human judgment, while expert-rated multi-modal annotations [64, 137] enhance evaluation quality. GupShup
+addresses code-switched conversations [142], and methods like Dialog Quality Annotation (DQA) [101] and
+benchmarks such as HUMOD [146] underscore the importance of high-quality annotations. Datasets like Multi-
+WOZ [21] and various persona-based datasets [256] further ensure model consistency. Traditional metrics such
+Manuscript submitted to ACM
+
+--- PAGE 18 ---
+18
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+User: Hi, I'm having trouble with my order. 
+It was supposed to arrive yesterday but I 
+haven't received it yet.
+Agent: I'm sorry to hear about the delay. 
+Let me look that up for you right away. 
+Can you please provide your order 
+number?
+User: Sure, it's #A47829
+Agent A
+Response
+Agent: Thank you. I can 
+see your order here. It 
+looks like there was a 
+weather-related delay at 
+our shipping facility. …
+Agent B
+Response
+Agent: I see your order 
+was delayed by 
+weather. It’s on its way 
+and should arrive today.
+User: Hi, I'm having trouble with my order. 
+It was supposed to arrive yesterday but I 
+haven't received it yet.
+Agent: I'm sorry to hear about the delay. 
+Let me look that up for you right away. Can 
+you please provide your order number?
+User: Sure, it's #A47829
+Agent: Thank you. I can see your order 
+here. It looks like there was a weather-
+related delay at our shipping facility. Your 
+package is currently out for delivery and 
+should arrive by 6 PM today.
+Conversation History
+Prompt used in Judge LLM
+Your task is to analyze the final utterance 
+in a conversation and assign a relevance 
+score from 1-10, where:
+1 = Completely irrelevant to the user's 
+intent
+10 = Highly relevant to the user's intent
+Evaluation Result
+Score: 10
+The agent‘s response is highly relevant.
+The final utterance addresses the issue 
+raised by the user (the delayed order), 
+provides an explanation for the delay 
+(weather-related), and gives a clear 
+timeline for when the package is expected 
+to arrive.
+User: Hi, I'm having trouble with my order. 
+It was supposed to arrive yesterday but I 
+haven't received it yet.
+Agent: I'm sorry to hear about the delay. 
+Let me look that up for you right away. 
+Can you please provide your order 
+number?
+User: Sure, it's #A47829
+Agent A
+Response
+Agent: Thank you. I can see your order here. 
+It looks like there was a weather-related 
+delay at our shipping facility. Your package 
+is currently out for delivery and should 
+arrive by 6 PM today.
+Prompt used in Judge LLM
+Agent B
+Response
+Agent: I see your order was delayed by 
+weather. It’s on its way and should arrive 
+today.
+Your task is to compare two responses (A 
+and B) given the conversation history. 
+Determine which one is better.
+Evaluation Result
+A is better. There is response for delay
+and current status of order and specific
+delivery timeframe.
+Judge Agent
+Collect execution
+trajectories
+Retrieve relevant
+trajectories
+Point-wise Evaluation(LLM-as-Judge)
+Pair-wise Evaluation(LLM-as-Judge)
+Pair-wise Evaluation(Agent-as-Judge)
+Analyze two response
+based on extract
+trajectories and
+evaluation criteria
+“step”: 0,
+“user_message”: [“Hi…”]
+“agent”: {
+“thought”: “ The user need help of...
+“action”: “I need to know the order number from
+user…..
+}
+The order number is #A47829 and
+order status is still on the way but it
+will not be on time because the
+system showed it’s weather-related
+delay
+Criteria:
+1.
+Provide a specific reason for why 
+the order is not on time 
+2.
+Express an apology and 
+acknowledge the inconvenience 
+caused.
+After a thorough step-by-step evaluation, it is evident 
+that Agent A Response performs better and meets 
+both criteria. In contrast, Agent B does not meet the 
+second criterion.
+Evaluation Result
+Conversation History
+Conversation History
+Fig. 9. An Example of Point-wise and Pair-wise Evaluation
+as BLEU [167, 172], ROUGE [121], and METEOR [106] have notable limitations. To overcome these, advanced
+methods leverage semantic and contextual insights using BERTScore [97, 258], DialogRPT [58], USL-H [171],
+and Cosine Similarity [16]. However, one significant limitation of annotation-based methods is the high cost
+and labor-intensive process of data annotation. This often leads to inconsistencies due to human biases or
+disagreements in annotation. Furthermore, annotations may not fully capture all dimensions of conversational
+quality, such as user satisfaction or model creativity, which remain subjective.
+• Annotation as the Exact Result for Matching: In multi-turn scenarios, exact matching of annotations is
+essential for high-precision tasks such as intent recognition [243] and entity extraction [233]. This strict alignment
+is vital for reliable conversational AI, with evaluation methods focusing on context attention distribution (e.g.,
+using the DAS ratio [238]) and entity verification (e.g., with Inform [243]). Comprehensive evaluations also benefit
+from granular, turn-level annotations provided by resources such as MultiWOZ [22] and Taskmaster-1 [23]
+[48, 233]. Moreover, as demonstrated in the GAIA benchmark [147], anchoring each question to a singular, factual
+ground truth facilitates an unambiguous exact-match evaluation. Nevertheless, matching annotations precisely
+in complex dialogues is challenging and may fail to account for diverse conversational contexts, leading to an
+Manuscript submitted to ACM
+
+--- PAGE 19 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+19
+underestimation of model performance in real-world interactions. Additionally, this strict matching approach
+limits flexibility, as some nuances in human responses may not match predefined annotation structures.
+3.2.2
+Annotation-free Evaluation. Annotation-free evaluation methods, which rely on intrinsic metrics rather than
+extensive human-annotated datasets, are increasingly critical. While human evaluation remains the gold standard, its
+high cost and variable agreement underscore the need for more consistent, automated approaches [40, 41, 134, 200, 251].
+• Point-wise Evaluation: This approach assigns scores to individual responses based on predefined criteria,
+making it ideal for large-scale automated assessments [51]. It evaluates factors such as relevance, clarity, and
+topicality [53, 123]. Several techniques have been proposed, including standard metrics [60], semi-automated
+methods [242], hierarchical residual matching networks [267], and even using GPT-4 as a judge [118]. BERT
+models have been applied to assess naturalness, fluency, and informativeness [1, 194]. Additionally, Conditional
+Pointwise Mutual Information (C-PMI) offers a reference-free metric [182], while a Transformer-based thread
+encoder supports dialogue extraction and scoring [93].
+• Pair-wise or List-wise Comparison: Instead of scoring responses individually, this method compares multiple
+responses simultaneously to directly assess accuracy, coherence, and helpfulness [15, 100, 132, 184]. A head-
+to-head win-loss-tie framework, based on the Bradley-Terry model [87] and TrueSkill ranking [78], facilitates
+such evaluations [107]. Methods like PairEval and ACUTE-Eval further refine these comparisons, while semi-
+automated approaches combine rule-based, retrieval-based, and generative strategies [242]. Additional relevance
+measures, such as METEOR [17] and TF-IDF [183], have also been employed. Automated frameworks like
+ChatEval leverage multi-agent debates to provide numerical scores and detailed reasoning [30]. Recent studies
+have introduced training-free metrics that enhance semantic matching and align closely with human judgments
+[60, 93, 182, 242, 267]. While these methods effectively evaluate static outputs, they face limitations when
+assessing agentic systems that employ dynamic reasoning and tool usage. The authors argue that assessing not
+only final outputs but also the fulfilment of intermediate milestones and dependencies for agent-involved system
+could yield judgments that align more closely with human consensus when process structure matters. Thus
+they proposed "agent-as-judge" method for pair-wise comparison [276]. An agent-as-judge evaluation requires
+two critical capabilities: capture of intermediate process information during agent execution, and criteria-aware
+retrieval of the most relevant information from this stored process data to serve as judge input. However, this work
+represents only the beginning of a broader evaluation paradigm, as multi-turn scenarios encompass numerous
+domains beyond code generation where agent-as-judge could prove valuable, with promising directions including
+standardizing storage formats for process information and integrating RAG techniques to enhance information
+retrieval for more systematic and effective evaluation.
+3.3
+Benchmark Datasets and Resources
+We present the existing resources on the benchmark datasets and evaluation tools in two comprehensive tables. Table 2
+details benchmarks focused on task multi-tasking capabilities, interaction patterns, and temporal dimensions, along
+with safety and tool-use aspects, thereby outlining how varied methodologies address dialogue coherence and context
+maintenance. Meanwhile, Table 3 presents benchmarks that evaluate the reliability of tool-use, next-turn response
+quality, query rewriting, conversation memory, complete interaction, memory editing, task representation, context
+modeling, task decomposition, and plan selection. Together, these tables provide a holistic overview of current evaluation
+Manuscript submitted to ACM
+
+--- PAGE 20 ---
+20
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+practices, highlighting both the diverse approaches and the critical metrics employed to assess the performance of
+LLM-based conversational systems.
+Table 2. Benchmarks for Task Multitask Capabilities, Interaction Patterns, and Temporal Dimensions, Safety and Tool-Use in Multi-
+Turn Conversation Systems
+Study
+Focus
+Metrics
+Multitask Capabilities
+Hendrycks et al. [77]
+Domain-Specific Multitasking
+Accuracy in domain-specific question an-
+swering and problem-solving
+Li et al. [116]
+Manually Annotated Multi-Turn Data (Dai-
+lyDialog)
+Annotation quality, response coherence
+Gopalakrishnan et al.
+[62]
+Topic-Based Dialogue Dataset (Topical
+Chat)
+Knowledge grounding, conversational di-
+versity
+Interaction Patterns in Multi-Turn Conversations
+Zheng et al. [271]
+Multi-Turn Benchmark (MT-Bench)
+Precision, quality of generated responses
+Kwan et al. [103]
+Human-LLM Interaction Patterns
+Recognition of multi-turn patterns, task suc-
+cess rates
+Temporal Dimensions in Multi-Turn Conversations
+Xu et al. [240]
+Long-Term Conversations Dataset
+Retention of shared context over sessions
+Maharana et al. [140]
+Months-Long Conversations Dataset
+Context retention in multi-month interac-
+tions
+Safety in Multi-Turn Conversations
+Yu et al. [248]
+Safety: Coreference-Based Attacks
+Vulnerability to coreference-based attacks
+Tool-Use Benchmarks
+Mialon et al. [147]
+real word question that is easy for human
+but hard for AI (GAIA benchmark)
+Performance is gauged by the percentage
+of exact-match.
+Huang et al. [85]
+Tool Awareness & Decision-Making
+Correct tool selection rate, effective usage
+in single-/multi-tool tasks
+Wang et al. [226]
+Multi-Turn Tool-Use in Python
+Successful integration & execution of
+Python-based tools
+Xu et al. [241]
+API Call Execution (ToolBench)
+Function call success rate
+Shim et al. [195]
+ToolDial benchmark
+Annotation efficiency, action prediction
+Shen et al. [190]
+Orchestrated Tool-Use (HuggingGPT)
+Task execution accuracy
+Li et al. [114]
+API Benchmarking
+Context retention, API success rate
+Wang et al. [225]
+Multi-Granularity Tool-Use (MTU-Bench)
+Tool selection, parameter accuracy
+4
+Summary, Challenges, and Future Works
+In this section, we first revisit the co-evolution of conversational systems and the evaluation techniques, while pin-
+pointing the limitations and challenges of current systems and outlining promising future research directions.
+4.1
+Trends and Status-quo
+Figure 10 is a concise roadmap highlighting how the evaluation of multi-turn conversational agents has evolved from
+early rule-based systems to the sophisticated LLM-based agents of today. Three major phases have been experienced by
+the research community.
+• Early Developments: Early multi-turn conversation systems were primarily rule-based, with iconic examples
+including Weizenbaum’s ELIZA (1966) [232] and PARRY (1972) [71]. These systems relied on scripted rules and
+pattern matching rather than large-scale, data-driven methods. Evaluation methods during this era focused on
+simple metrics such as user satisfaction surveys and Turing Test–style qualitative assessments, reflecting the
+constrained nature of the interactions and the lack of robust benchmarks [214].
+Manuscript submitted to ACM
+
+--- PAGE 21 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+21
+Table 3. Benchmarks for Reliability in Tool-use, Next-turn Response, Query Rewritten, Conversation Memory, Complete Interaction,
+Memory Editing, Task Representation, Context Modeling, Task Decomposition and Plan Selection in Multi-Turn Conversation Systems
+Study
+Focus
+Metrics
+Reliability and Hallucination Mitigation in Tool-Use
+Zhang et al. [263]
+Multi-Level Hallucination Diagnosis
+Hallucination detection accuracy, depth and
+breadth analysis
+Next-Turn Response
+Moniri et al. [152]
+Multi-Round Structured Debates
+Clarity, factual accuracy, consistency
+Abercrombie
+and
+Batista-Navarro [2]
+Parliamentary Debate Analysis
+Logical flow, structured reasoning
+Query Rewritten and Retrieved Items
+Aliannejadi et al. [9]
+Relevant Utterance Dataset
+Precision, Recall and F1-score
+Conversation Memory
+Chen et al. [34]
+Conversational Memory Benchmark
+Keyword recall, memory retention over mul-
+tiple turns
+Complete Interaction
+Li et al. [111]
+Long-Range Context Retrieval
+Long-context recall, retrieval accuracy
+Maharana et al. [140]
+Long-Term Multi-Agent Conversations
+Memory retention, coherence in extended
+dialogues
+Task Representation
+Zhang et al. [262]
+Language Model-Driven PDDL Planning
+Planning efficiency, generalization across
+tasks
+Context Modeling
+Xiao et al. [237]
+Reducing Context Hallucinations
+Hallucination reduction, response precision
+Task Decomposition
+Wang et al. [229]
+Multi-Agent Task Decomposition
+Adaptability, task efficiency
+Wu et al. [234]
+Multi-Level Task Planning
+Task decomposition accuracy
+Post-Generation Plan Selection
+Kargupta et al. [98]
+Structured Questioning
+Plan consistency, dialogue coherence
+• Transition to Neural Models: With the advent of deep neural networks, rule-based approaches began to be
+supplanted by end-to-end neural conversational models. Influential studies such as Sordoni et al. [202] and Vinyals
+and Le [218] introduced models that improved fluency and context understanding. New evaluation metrics like
+BLEU [167] and perplexity [92] emerged to measure generation quality over multiple turns. Researchers started
+recognizing the limitations of purely reference-based metrics and began incorporating more contextual and
+diversity-oriented frameworks (e.g., human preference ratings, embedding-based scores).
+• The Rise of LLMs and Agents: The advent of transformer architectures [217] paved the way for large language
+models, culminating in GPT-style models [179] that drastically improved multi-turn conversational capabilities.
+Key milestones include GPT-2 [180], GPT-3 [20], followed by instruction-tuned and dialogue-focused systems
+like InstructGPT [164] and ChatGPT [160]. These models demanded sophisticated, human-in-the-loop evaluation
+strategies to capture higher-level coherence, factual correctness, and response relevance. Advanced techniques
+such as CoT prompting [223] refined the reasoning process in multi-turn dialogues, while frameworks like ReAct
+[246] and LangChain [32] enabled improved factuality and task completion through external tool integration.
+From the early rule-based systems to modern LLM-based agents, the evolution of conversational systems has largely
+been driven by improvements in fluency, contextual handling, and adaptive response generation. With each develop-
+mental phase, evaluation metrics have advanced from simple qualitative assessments to more complex, multi-faceted
+benchmarks, metrics, and methods aimed at measuring dialogue coherence and context retention. Hereby, we summarize
+the recent research focus on the evaluation techniques as follows.
+Manuscript submitted to ACM
+
+--- PAGE 22 ---
+22
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+Turing Test
+BLEU
+ROUGE
+Perplexity
+METEOR
+one of the first 
+chatbots 
+capable of 
+attempting 
+the Turing test.
+1949
+1996
+ELIZA
+a test of a 
+machine's ability 
+to exhibit 
+intelligent 
+behaviour equiva
+lent to that of a 
+human
+1972
+PARRY
+An early example
+of a chatbot
+2000-2005
+Translation quality
+Summarization quality
+Prediction confidence
+2015
+end-to-end 
+neural 
+conversational 
+models
+paradigm shift in 
+development of 
+dialogue systems
+2020
+HUMOD
+BERTScore
+evaluating 
+dialogue 
+relevance metrics
+2020
+GPT3
+redefining the 
+boundaries of 
+language 
+understanding, 
+generation, and 
+application
+2021
+InstructGPT
+InstructGPT has 
+been 
+instrumental in 
+generating 
+human-like, 
+multi-turn 
+dialogues that 
+are coherent and 
+contextually 
+relevant.
+2022
+ChatGPT
+demonstrated 
+exceptional 
+performance in 
+crafting multi-
+turn 
+conversations 
+that are 
+indistinguishable 
+from human 
+interactions in 
+terms of style and 
+flow
+2023
+LLM Powered Autonomous Agents
+provide a 
+foundation for 
+developing more 
+comprehensive 
+evaluation 
+frameworks for 
+multi-turn 
+conversational 
+agents, 
+addressing 
+aspects like 
+context retention, 
+adaptive planning, 
+and tool 
+integration.
+2023
+LLM-as-a-Judge
+solution for automatically 
+evaluating LLM responses 
+based on specific criteria
+BotChat
+MT Bench
+AgentBench
+Benchmarks for
+assessing LLM-
+based Agent for
+multi-turn 
+dialogue 
+capabilities
+2024
+MMDU
+MT-Mind2Web
+MTU-Bench
+Factcheck-Bench
+Extra Benchmarks
+for assessing
+LLM-based Agent
+for multi-turn 
+dialogue 
+capabilities from
+different
+perspectives
+Fig. 10. A Roadmap of Evaluation of LLM-based Agents for Multi-turn Conversation. The blue line represents the development of
+metrics and benchmark for Multi-turn Conversation. The orange line represents the development of Multi-turn Conversation
+• Holistic Evaluation Benchmarks and Datasets: As LLMs advanced, the field shifted toward more comprehen-
+sive benchmarks that incorporate human judgments, advanced automatic metrics such as BERTScore [97, 258],
+and task-specific evaluations to reflect the increasingly complex, context-rich nature of multi-turn interactions
+[10, 46]. The complexity of multi-turn dialogues led to the creation of specialized datasets and benchmarks that
+focus on realism, domain knowledge, and long-horizon reasoning: (1) Dialogue Modeling: HUMOD [145] for
+human-like dialogue modeling; BotChat [50] for open-ended chat scenarios; AgentBench [133] for agent-centric
+tasks. (2) Tool and Action Integration: API-Bank [114] and MMDU [135] assess real-world tool usage, while
+MT-Mind2Web [46], MTU-Bench [225], and Factcheck-Bench [228] provide structured evaluations of multi-turn
+reasoning, user intent, and factual veracity.
+• LLM/Prompt/Agent-based and Self-Judging Evaluation Methods: The rise of LLM-based models has acceler-
+ated the adoption of annotation-free methods, such as point-wise scoring and side-by-side comparison, reducing
+dependence on manual evaluation. In some cases, LLMs are employed as evaluators—providing direct numeric
+scores or explaining their ranking decisions—to enable rapid, iterative testing of multi-turn conversational
+performance [51, 96, 200, 251]. Learned reward models have emerged as a crucial component in the evaluation
+and improvement of conversational AI systems, the reward model’s score serves as an approximate “quality
+meter” for dialogue responses, consolidating many evaluation factors into one number [43, 201, 220]. While not
+Manuscript submitted to ACM
+
+--- PAGE 23 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+23
+perfect, these learned models have proven to correlate well with aggregate human judgments in many settings
+[204].
+This mapping outlines the historical progression from early rule-based systems through the neural model
+transition to modern LLM-based agents, and it emphasizes the evolving challenges in evaluation—from simple
+qualitative metrics to sophisticated, multi-dimensional benchmarks that address the richness of multi-turn
+interactions.
+4.2
+Challenges and Future Work
+Despite significant advancements, current evaluation strategies still struggle to fully capture the understanding of multi-
+turn dialogues, adapting the dynamic interplay between turns rather than assessing them in isolation. Consequently,
+advances in external tool integration, memory retention, real-time self-assessment, scalability, and privacy preservation
+are essential to meet the comprehensive requirements of modern dialogue systems. We discuss the limitations of existing
+studies and propose avenues for future research.
+• Unified and Adaptive Evaluation Frameworks. Current evaluation methods tend to assess conversation turns
+in isolation rather than holistically, which limits the ability to capture the dynamic interplay among successive
+turns. Early systems, relying on simple evaluations such as user satisfaction surveys and Turing Test–style
+assessments [214], illustrate this limitation. As dialogue systems have evolved—with neural conversational
+models [202, 218] and later LLM-based approaches [20, 179]—there is an increasing need for frameworks that
+integrate both turn-level and overall conversation assessments. Future research should focus on developing
+adaptive metrics that can dynamically adjust to variations in context, thereby providing a comprehensive picture
+of agent performance over extended, multi-turn exchanges.
+• Memory and Context Retention. Many current benchmarks fail to differentiate between short-term recall and
+long-term context integration, resulting in issues such as context leakage or drift over prolonged interactions.
+The early conversational systems often employed rudimentary context tracking techniques, whereas modern
+neural conversational models still face challenges in maintaining continuity over multiple turns [92, 167]. Future
+work should target the creation of specialized benchmarks that accurately measure both temporary and persistent
+memory retention. This would ensure that agents are capable of leveraging conversational history effectively to
+maintain coherence and contextual awareness throughout extended dialogues.
+• Test-Time Evaluation for Self-Assessment. Currently, LLM-based agents generate responses without the
+capacity to evaluate the quality of their outputs in real time. This lack of inline self-assessment can result
+in suboptimal responses and missed opportunities for immediate correction, undermining the coherence of
+extended dialogues. Recent advancements in reasoning techniques such as Chain-of-Thought have opened
+up new possibilities for iterative evaluation during inference [223]. Future work should focus on integrating
+test-time evaluation strategies that allow agents to continuously gauge parameters such as coherence, factual
+accuracy, and context alignment as part of their response generation process. Incorporating real-time feedback
+loops will support adaptive mechanisms that dynamically correct errors and enhance overall dialogue quality.
+• Dynamic Self-Correction and Error Propagation. Errors occurring in the initial stages of a conversation can
+propagate and compound over subsequent turns, leading to incoherent or hallucinated responses. The limitations
+of early metrics have been highlighted by the evolution from rule-based to neural models [214, 218]. Although
+techniques like Chain-of-Thought prompting have begun refining the reasoning process [223], there remains a
+Manuscript submitted to ACM
+
+--- PAGE 24 ---
+24
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+significant gap in real-time error detection and correction. Future research must embed dynamic self-correction
+mechanisms—such as multi-reasoning trees and iterative feedback loops—that empower agents to continually
+monitor, reassess, and rectify errors during ongoing interactions.
+• Tool-Use and Action Planning in Extended Interactions. Modern LLM-based agents now integrate external
+tools and APIs to accomplish tasks; however, existing evaluations rarely capture how these capabilities evolve
+throughout a dialogue. Frameworks like ReAct [246] and platforms such as LangChain [32] have begun enabling
+agents to utilize structured knowledge and external resources. Nonetheless, it remains challenging to assess
+how well an agent adapts its action planning in response to dynamic inputs and shifting task contexts. Future
+evaluation designs should simulate multi-turn tasks that emphasize cumulative tool-use and adaptive planning,
+providing systematic insights into how sequential API calls and planning adjustments impact overall task
+outcomes.
+• Scalability and Real-World Applicability. The high computational costs and heavy reliance on manual
+annotations have made it difficult to scale current evaluation methods to real-world scenarios. While early
+approaches could rely on simplified metrics, modern LLM-based agents require more nuanced and multi-
+dimensional evaluation strategies to mirror production-level interactions [51, 200]. Future directions should focus
+on automated, annotation-free evaluation pipelines that utilize self-supervised techniques and real-time adaptive
+metrics.By minimizing reliance on manual annotations, automated systems can leverage large-scale interaction
+data to derive meaningful metrics. A hierarchical approach, integrating fast initial filters with deeper evaluations,
+supports efficient processing of extensive dialogues. Integrating evaluation into simulation environments allows
+for rigorous testing under diverse conditions.
+• Privacy Preservation in Conversational Evaluation. In multi-turn dialogue systems, preserving user privacy
+during evaluation is of paramount importance, especially when private conversations between users and agents
+are involved. Traditional evaluation methods rarely address the risk of exposing sensitive data, a challenge
+exacerbated by the increased data handling required for complex, multi-turn interactions. Future research must
+explore methods to evaluate conversation quality in a privacy-preserving manner by incorporating techniques
+such as Trusted Execution Environment [44, 90] and federated learning. These approaches should allow rigorous
+performance assessments while ensuring that individual conversation details remain anonymized and secure,
+thereby building trust and safeguarding user confidentiality in real-world applications.
+• Philosophical and Ethical Dimensions of Multi-Turn Conversational AI. The apparent agency of LLM-
+based agents in multi-turn dialogue forces us to confront the "as-if" attribution of intentionality: although these
+systems simulate human-like understanding, their lack of genuine consciousness raises fundamental questions
+about the moral status we ascribe to their outputs and introduces "responsibility gaps" where traditional
+accountability mechanisms fail [7, 67]. True ethical deployment demands transparency about an agent’s non-
+human nature and probabilistic reasoning, together with robust consent mechanisms that inform users how
+their data are used and how the system may err, thereby preserving autonomy and preventing deceptive
+anthropomorphism. Future research must develop frameworks for maintaining human-centered care relationships
+while leveraging AI capabilities, ensuring that technological advancement enhances rather than replaces the
+moral foundations of professional practice in sensitive domains.
+• Philosophical and Ethical Dimensions of Multi-Turn Conversational AI. The perceived agency of LLM-
+based agents in multi-turn dialogue compels us to confront the “as-if” attribution of intentionality. Although
+these systems simulate understanding, their lack of consciousness creates responsibility gaps where traditional
+Manuscript submitted to ACM
+
+--- PAGE 25 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+25
+accountability falters [7, 67]. Ethical evaluation must ensure transparency about an agent’s non-human status,
+probabilistic reasoning, and internal chain-of-thought. Real-time inspection of reasoning paths against moral and
+safety standards enables early termination of any turn that violates ethical guidelines. Evaluation frameworks
+should incorporate metrics to audit thought-process transparency, identify opaque reasoning steps, and assess
+the effectiveness of moral filters, ensuring AI augments rather than supplants the moral foundations of sensitive
+practices.
+5
+Conclusion
+This paper provides a comprehensive overview of evaluation methods for LLM-based agents in multi-turn conversa-
+tions. By systematically examining the evaluation goals—such as dialogue coherence, effective tool use, and memory
+retention—and the diverse methodologies, including annotation-based assessments and automated metrics, the study
+offers a detailed synthesis of the progression from rule-based systems to transformer-based agents. This work lays a
+solid foundation for future explorations in the domain of conversational AI by addressing both theoretical and practical
+aspects. The core contribution of this paper lies in developing a structured taxonomy that clarifies critical dimensions
+of multi-turn conversational performance. This framework not only defines what elements should be evaluated but also
+establishes the methodological steps necessary to assess these components reliably. By synthesizing insights from nearly
+200 scholarly sources, the study bridges the gap between existing evaluation methods and the emerging complexities
+inherent in modern LLM-based agents.
+Additionally, the paper critically addresses current challenges and limitations within the field, such as inadequate
+benchmarks for long-term memory retention and the need for scalable, annotation-free evaluation pipelines. These
+contributions highlight the necessity for advanced methodologies that can accurately reflect real-world conversational
+dynamics and ensure the reliable performance of multi-turn agents. The discussion of future research directions
+emphasizes the importance of developing automated evaluation techniques and adopting tools that enhance the
+interpretability and reliability of assessment processes. In summary, this paper not only sets forth a detailed taxonomy
+and systematic analysis of various evaluation methods but also serves as a catalyst for future research. The study’s
+thorough review of literature, combined with its critical insights into existing challenges, paves the way for the
+development of more robust evaluation tools, ultimately advancing the field of conversational AI.
+References
+[1] Sujan Reddy A. 2022. Automating Human Evaluation of Dialogue Systems. In Proceedings of the 2022 Conference of the North American Chapter
+of the Association for Computational Linguistics: Human Language Technologies: Student Research Workshop, Daphne Ippolito, Liunian Harold Li,
+Maria Leonor Pacheco, Danqi Chen, and Nianwen Xue (Eds.). Association for Computational Linguistics, Hybrid: Seattle, Washington + Online,
+229–234. https://doi.org/10.18653/v1/2022.naacl-srw.29
+[2] Gavin Abercrombie and Riza Batista-Navarro. 2020. ParlVote: A Corpus for Sentiment Analysis of Political Debates. In Proceedings of the Twelfth
+Language Resources and Evaluation Conference, Nicoletta Calzolari, Frédéric Béchet, Philippe Blache, Khalid Choukri, Christopher Cieri, Thierry
+Declerck, Sara Goggi, Hitoshi Isahara, Bente Maegaard, Joseph Mariani, Hélène Mazo, Asuncion Moreno, Jan Odijk, and Stelios Piperidis (Eds.).
+European Language Resources Association, Marseille, France, 5073–5078. https://aclanthology.org/2020.lrec-1.624
+[3] Gavin Abercrombie and Riza Batista-Navarro. 2020. Sentiment and position-taking analysis of parliamentary debates: a systematic literature
+review. Journal of Computational Social Science 3, 1 (2020), 245–270. https://doi.org/10.1007/s42001-019-00060-w
+[4] Praveen Acharya. 2023. Towards Effective Modeling and Exploitation of Search and User Context in Conversational Information Retrieval. In
+Proceedings of the 32nd ACM International Conference on Information and Knowledge Management (Birmingham, United Kingdom) (CIKM ’23).
+Association for Computing Machinery, New York, NY, USA, 5161–5164. https://doi.org/10.1145/3583780.3616005
+[5] Divyansh Agarwal, Alexander Fabbri, Ben Risher, Philippe Laban, Shafiq Joty, and Chien-Sheng Wu. 2024. Prompt Leakage effect and mitigation
+strategies for multi-turn LLM Applications. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: Industry
+Track, Franck Dernoncourt, Daniel Preoţiuc-Pietro, and Anastasia Shimorina (Eds.). Association for Computational Linguistics, Miami, Florida, US,
+Manuscript submitted to ACM
+
+--- PAGE 26 ---
+26
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+1255–1275. https://doi.org/10.18653/v1/2024.emnlp-industry.94
+[6] Haya Al-Thani, Tamer Elsayed, and Bernard J. Jansen. 2023. Improving conversational search with query reformulation using selective contextual
+history. Data and Information Management 7, 2 (2023), 100025. https://doi.org/10.1016/j.dim.2022.100025
+[7] Lize Alberts, Geoff Keeling, and Amanda McCroskery. 2024. Should agentic conversational AI change how we think about ethics? Characterising
+an interactional ethics centred on respect. arXiv:2401.09082 [cs.CL] https://arxiv.org/abs/2401.09082
+[8] Atheer Algherairy and Moataz Ahmed. 2023. A review of dialogue systems: current trends and future directions. Neural Comput. Appl. 36, 12 (Dec.
+2023), 6325–6351. https://doi.org/10.1007/s00521-023-09322-1
+[9] Mohammad Aliannejadi, Manajit Chakraborty, Esteban Andrés Ríssola, and Fabio Crestani. 2020. Harnessing Evolution of Multi-Turn Conversations
+for Effective Answer Retrieval. In Proceedings of the 2020 Conference on Human Information Interaction and Retrieval (CHIIR ’20). ACM. https:
+//doi.org/10.1145/3343413.3377968
+[10] Samuel Arcadinho, David Aparicio, and Mariana Almeida. 2024. Automated test generation to evaluate tool-augmented LLMs as conversational AI
+agents. arXiv:2409.15934 [cs.CL] https://arxiv.org/abs/2409.15934
+[11] Suket Arora, Kamaljeet Batra, and Sarabjit Singh. 2013. Dialogue System: A Brief Review. arXiv:1306.4134 [cs.CL] https://arxiv.org/abs/1306.4134
+[12] Pepa Atanasova, Jakob Grue Simonsen, Christina Lioma, and Isabelle Augenstein. 2020. Generating Fact Checking Explanations. In Proceedings
+of the 58th Annual Meeting of the Association for Computational Linguistics, Dan Jurafsky, Joyce Chai, Natalie Schluter, and Joel Tetreault (Eds.).
+Association for Computational Linguistics, Online, 7352–7364. https://doi.org/10.18653/v1/2020.acl-main.656
+[13] Sanghwan Bae, Donghyun Kwak, Soyoung Kang, Min Young Lee, Sungdong Kim, Yuin Jeong, Hyeri Kim, Sang-Woo Lee, Woomyoung Park, and
+Nako Sung. 2022. Keep Me Updated! Memory Management in Long-term Conversations. arXiv:2210.08750 [cs.CL] https://arxiv.org/abs/2210.08750
+[14] Ge Bai, Jie Liu, Xingyuan Bu, Yancheng He, Jiaheng Liu, Zhanhui Zhou, Zhuoran Lin, Wenbo Su, Tiezheng Ge, Bo Zheng, and Wanli Ouyang.
+2024. MT-Bench-101: A Fine-Grained Benchmark for Evaluating Large Language Models in Multi-Turn Dialogues. In Proceedings of the 62nd
+Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers). Association for Computational Linguistics, 7421–7454.
+https://doi.org/10.18653/v1/2024.acl-long.401
+[15] Yushi Bai, Jiahao Ying, Yixin Cao, Xin Lv, Yuze He, Xiaozhi Wang, Jifan Yu, Kaisheng Zeng, Yijia Xiao, Haozhe Lyu, Jiayin Zhang, Juanzi Li, and
+Lei Hou. 2023. Benchmarking Foundation Models with Language-Model-as-an-Examiner. In Advances in Neural Information Processing Systems
+36: Annual Conference on Neural Information Processing Systems 2023, NeurIPS 2023, New Orleans, LA, USA, December 10 - 16, 2023, Alice Oh,
+Tristan Naumann, Amir Globerson, Kate Saenko, Moritz Hardt, and Sergey Levine (Eds.). http://papers.nips.cc/paper_files/paper/2023/hash/
+f64e55d03e2fe61aa4114e49cb654acb-Abstract-Datasets_and_Benchmarks.html
+[16] Debarag Banerjee, Pooja Singh, Arjun Avadhanam, and Saksham Srivastava. 2023. Benchmarking LLM powered Chatbots: Methods and Metrics.
+arXiv:2308.04624 [cs.CL] https://arxiv.org/abs/2308.04624
+[17] Satanjeev Banerjee and Alon Lavie. 2005. METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments. In
+Proceedings of the ACL Workshop on Intrinsic and Extrinsic Evaluation Measures for Machine Translation and/or Summarization, Jade Goldstein, Alon
+Lavie, Chin-Yew Lin, and Clare Voss (Eds.). Association for Computational Linguistics, Ann Arbor, Michigan, 65–72. https://aclanthology.org/W05-
+0909/
+[18] Elias Bassani and Ignacio Sanchez. 2024. GuardBench: A Large-Scale Benchmark for Guardrail Models. In Proceedings of the 2024 Conference on
+Empirical Methods in Natural Language Processing, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational
+Linguistics, Miami, Florida, USA, 18393–18409. https://doi.org/10.18653/v1/2024.emnlp-main.1022
+[19] Maciej Besta, Nils Blach, Ales Kubicek, Robert Gerstenberger, Michal Podstawski, Lukas Gianinazzi, Joanna Gajda, Tomasz Lehmann, Hubert
+Niewiadomski, Piotr Nyczyk, and Torsten Hoefler. 2024. Graph of Thoughts: Solving Elaborate Problems with Large Language Models. Proceedings
+of the AAAI Conference on Artificial Intelligence 38, 16 (March 2024), 17682–17690. https://doi.org/10.1609/aaai.v38i16.29720
+[20] Tom B. Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah, Jared Kaplan, Prafulla Dhariwal, Arvind Neelakantan, Pranav Shyam, Girish Sastry,
+Amanda Askell, Sandhini Agarwal, Ariel Herbert-Voss, Gretchen Krueger, Tom Henighan, Rewon Child, Aditya Ramesh, Daniel M. Ziegler, Jeffrey
+Wu, Clemens Winter, Christopher Hesse, Mark Chen, Eric Sigler, Mateusz Litwin, Scott Gray, Benjamin Chess, Jack Clark, Christopher Berner,
+Sam McCandlish, Alec Radford, Ilya Sutskever, and Dario Amodei. 2020. Language Models are Few-Shot Learners. arXiv:2005.14165 [cs.CL]
+https://arxiv.org/abs/2005.14165
+[21] Paweł Budzianowski, Tsung-Hsien Wen, Bo-Hsiang Tseng, Iñigo Casanueva, Stefan Ultes, Osman Ramadan, and Milica Gašić. 2018. MultiWOZ - A
+Large-Scale Multi-Domain Wizard-of-Oz Dataset for Task-Oriented Dialogue Modelling. In Proceedings of the 2018 Conference on Empirical Methods
+in Natural Language Processing, Ellen Riloff, David Chiang, Julia Hockenmaier, and Jun’ichi Tsujii (Eds.). Association for Computational Linguistics,
+Brussels, Belgium, 5016–5026. https://doi.org/10.18653/v1/D18-1547
+[22] Paweł Budzianowski, Tsung-Hsien Wen, Bo-Hsiang Tseng, Iñigo Casanueva, Stefan Ultes, Osman Ramadan, and Milica Gašić. 2020. MultiWOZ – A
+Large-Scale Multi-Domain Wizard-of-Oz Dataset for Task-Oriented Dialogue Modelling. arXiv:1810.00278 [cs.CL] https://arxiv.org/abs/1810.00278
+[23] Bill Byrne, Karthik Krishnamoorthi, Chinnadhurai Sankar, Arvind Neelakantan, Ben Goodrich, Daniel Duckworth, Semih Yavuz, Amit Dubey,
+Kyu-Young Kim, and Andy Cedilnik. 2019. Taskmaster-1: Toward a Realistic and Diverse Dialog Dataset. In Proceedings of the 2019 Conference on
+Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP),
+Kentaro Inui, Jing Jiang, Vincent Ng, and Xiaojun Wan (Eds.). Association for Computational Linguistics, Hong Kong, China, 4516–4525. https:
+//doi.org/10.18653/v1/D19-1459
+Manuscript submitted to ACM
+
+--- PAGE 27 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+27
+[24] Xiaoyu Cai, Yao Fu, Hong Zhao, Weihao Jiang, and Shi Pu. 2022. Memory Graph with Message Rehearsal for Multi-Turn Dialogue Generation.
+Proceedings of the 31st ACM International Conference on Information & Knowledge Management (2022). https://api.semanticscholar.org/CorpusID:
+252904675
+[25] Lang Cao. 2024. DiagGPT: An LLM-based and Multi-agent Dialogue System with Automatic Topic Management for Flexible Task-Oriented
+Dialogue. arXiv:2308.08043 [cs.CL] https://arxiv.org/abs/2308.08043
+[26] Lang Cao. 2024. GraphReason: Enhancing Reasoning Capabilities of Large Language Models through A Graph-Based Verification Approach. In
+Proceedings of the 2nd Workshop on Natural Language Reasoning and Structured Explanations (@ACL 2024), Bhavana Dalvi Mishra, Greg Durrett,
+Peter Jansen, Ben Lipkin, Danilo Neves Ribeiro, Lionel Wong, Xi Ye, and Wenting Zhao (Eds.). Association for Computational Linguistics, Bangkok,
+Thailand, 1–12. https://aclanthology.org/2024.nlrse-1.1/
+[27] Lang Cao. 2024. Learn to Refuse: Making Large Language Models More Controllable and Reliable through Knowledge Scope Limitation and Refusal
+Mechanism. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing, Yaser Al-Onaizan, Mohit Bansal, and Yun-
+Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 3628–3646. https://doi.org/10.18653/v1/2024.emnlp-main.212
+[28] David Castillo-Bolado, Joseph Davidson, Finlay Gray, and Marek Rosa. 2024. Beyond Prompts: Dynamic Conversational Benchmarking of Large
+Language Models. arXiv:2409.20222 [cs.CL] https://arxiv.org/abs/2409.20222
+[29] Hyungjoo Chae, Yongho Song, Kai Ong, Taeyoon Kwon, Minjin Kim, Youngjae Yu, Dongha Lee, Dongyeop Kang, and Jinyoung Yeo. 2023. Dialogue
+Chain-of-Thought Distillation for Commonsense-aware Conversational Agents. In Proceedings of the 2023 Conference on Empirical Methods in
+Natural Language Processing, Houda Bouamor, Juan Pino, and Kalika Bali (Eds.). Association for Computational Linguistics, Singapore, 5606–5632.
+https://doi.org/10.18653/v1/2023.emnlp-main.342
+[30] Chi-Min Chan, Weize Chen, Yusheng Su, Jianxuan Yu, Wei Xue, Shanghang Zhang, Jie Fu, and Zhiyuan Liu. 2023. ChatEval: Towards Better
+LLM-based Evaluators through Multi-Agent Debate. arXiv:2308.07201 [cs.CL] https://arxiv.org/abs/2308.07201
+[31] Yupeng Chang, Xu Wang, Jindong Wang, Yuan Wu, Linyi Yang, Kaijie Zhu, Hao Chen, Xiaoyuan Yi, Cunxiang Wang, Yidong Wang, Wei Ye, Yue
+Zhang, Yi Chang, Philip S. Yu, Qiang Yang, and Xing Xie. 2024. A Survey on Evaluation of Large Language Models. 15, 3, Article 39 (March 2024),
+45 pages. https://doi.org/10.1145/3641289
+[32] Harrison Chase. 2022. LangChain. https://github.com/langchain-ai/langchain
+[33] Subhajit Chaudhury, Sarathkrishna Swaminathan, Chulaka Gunasekara, Maxwell Crouse, Srinivas Ravishankar, Daiki Kimura, Keerthiram
+Murugesan, Ramón Fernandez Astudillo, Tahira Naseem, Pavan Kapanipathi, and Alexander Gray. 2022. X-FACTOR: A Cross-metric Evaluation of
+Factual Correctness in Abstractive Summarization. In Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing, Yoav
+Goldberg, Zornitsa Kozareva, and Yue Zhang (Eds.). Association for Computational Linguistics, Abu Dhabi, United Arab Emirates, 7100–7110.
+https://doi.org/10.18653/v1/2022.emnlp-main.478
+[34] Hongzhan Chen, Hehong Chen, Ming Yan, Wenshen Xu, Gao Xing, Weizhou Shen, Xiaojun Quan, Chenliang Li, Ji Zhang, and Fei Huang.
+2024. SocialBench: Sociality Evaluation of Role-Playing Conversational Agents. In Findings of the Association for Computational Linguistics:
+ACL 2024, Lun-Wei Ku, Andre Martins, and Vivek Srikumar (Eds.). Association for Computational Linguistics, Bangkok, Thailand, 2108–2126.
+https://doi.org/10.18653/v1/2024.findings-acl.125
+[35] Hongshen Chen, Xiaorui Liu, Dawei Yin, and Jiliang Tang. 2017. A Survey on Dialogue Systems: Recent Advances and New Frontiers. SIGKDD
+Explor. Newsl. 19, 2 (Nov. 2017), 25–35. https://doi.org/10.1145/3166054.3166058
+[36] Kedi Chen, Qin Chen, Jie Zhou, He Yishen, and Liang He. 2024. DiaHalu: A Dialogue-level Hallucination Evaluation Benchmark for Large Language
+Models. In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.).
+Association for Computational Linguistics, Miami, Florida, USA, 9057–9079. https://doi.org/10.18653/v1/2024.findings-emnlp.529
+[37] Wenhu Chen, Xueguang Ma, Xinyi Wang, and William W. Cohen. 2023. Program of Thoughts Prompting: Disentangling Computation from
+Reasoning for Numerical Reasoning Tasks. arXiv:2211.12588 [cs.CL] https://arxiv.org/abs/2211.12588
+[38] Yanbing Chen, Lin Li, Xiaohui Tao, and Dong Zhou. 2024. Persona-centric Metamorphic Relation guided Robustness Evaluation for Multi-turn
+Dialogue Modelling. arXiv:2401.12483 [cs.IR] https://arxiv.org/abs/2401.12483
+[39] Yi Cheng, Wenge Liu, Wenjie Li, Jiashuo Wang, Ruihui Zhao, Bang Liu, Xiaodan Liang, and Yefeng Zheng. 2022. Improving Multi-turn Emotional
+Support Dialogue Generation with Lookahead Strategy Planning. In Proceedings of the 2022 Conference on Empirical Methods in Natural Language
+Processing, Yoav Goldberg, Zornitsa Kozareva, and Yue Zhang (Eds.). Association for Computational Linguistics, Abu Dhabi, United Arab Emirates,
+3014–3026. https://doi.org/10.18653/v1/2022.emnlp-main.195
+[40] Cheng-Han Chiang and Hung-yi Lee. 2023. Can Large Language Models Be an Alternative to Human Evaluations?. In Proceedings of the 61st
+Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), Anna Rogers, Jordan Boyd-Graber, and Naoaki Okazaki
+(Eds.). Association for Computational Linguistics, Toronto, Canada, 15607–15631. https://doi.org/10.18653/v1/2023.acl-long.870
+[41] Cheng-Han Chiang and Hung-yi Lee. 2023. A Closer Look into Using Large Language Models for Automatic Evaluation. In Findings of the
+Association for Computational Linguistics: EMNLP 2023, Houda Bouamor, Juan Pino, and Kalika Bali (Eds.). Association for Computational Linguistics,
+Singapore, 8928–8942. https://doi.org/10.18653/v1/2023.findings-emnlp.599
+[42] Young Min Cho, Sunny Rai, Lyle Ungar, João Sedoc, and Sharath Guntuku. 2023. An Integrative Survey on Mental Health Conversational
+Agents to Bridge Computer Science and Medical Perspectives. In Proceedings of the 2023 Conference on Empirical Methods in Natural Language
+Processing, Houda Bouamor, Juan Pino, and Kalika Bali (Eds.). Association for Computational Linguistics, Singapore, 11346–11369.
+https:
+//doi.org/10.18653/v1/2023.emnlp-main.698
+Manuscript submitted to ACM
+
+--- PAGE 28 ---
+28
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+[43] Jason Ingyu Choi, Marcus Collins, Eugene Agichtein, Oleg Rokhlenko, and Shervin Malmasi. 2024. Combining Multiple Metrics for Evaluating
+Retrieval-Augmented Conversations. In Proceedings of the Third Workshop on Bridging Human–Computer Interaction and Natural Language
+Processing, Su Lin Blodgett, Amanda Cercas Curry, Sunipa Dev, Michael Madaio, Ani Nenkova, Diyi Yang, and Ziang Xiao (Eds.). Association for
+Computational Linguistics, Mexico City, Mexico, 40–50. https://doi.org/10.18653/v1/2024.hcinlp-1.4
+[44] Victor Costan and Srinivas Devadas. 2016. Intel SGX explained. Cryptology ePrint Archive (2016).
+[45] Gautier Dagan, Frank Keller, and Alex Lascarides. 2023. Dynamic Planning with a LLM. arXiv:2308.06391 [cs.CL] https://arxiv.org/abs/2308.06391
+[46] Yang Deng, Xuan Zhang, Wenxuan Zhang, Yifei Yuan, See-Kiong Ng, and Tat-Seng Chua. 2024. On the Multi-turn Instruction Following
+for Conversational Web Agents. In Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long
+Papers), Lun-Wei Ku, Andre Martins, and Vivek Srikumar (Eds.). Association for Computational Linguistics, Bangkok, Thailand, 8795–8812.
+https://doi.org/10.18653/v1/2024.acl-long.477
+[47] Jan Deriu, Alvaro Rodrigo, Arantxa Otegi, Guillermo Echegoyen, Sophie Rosset, Eneko Agirre, and Mark Cieliebak. 2020. Survey on evaluation
+methods for dialogue systems. Artificial Intelligence Review 54, 1 (June 2020), 755–810. https://doi.org/10.1007/s10462-020-09866-x
+[48] Zican Dong, Tianyi Tang, Junyi Li, Wayne Xin Zhao, and Ji-Rong Wen. 2024. BAMBOO: A Comprehensive Benchmark for Evaluating Long Text
+Modeling Capacities of Large Language Models. arXiv:2309.13345 [cs.CL] https://arxiv.org/abs/2309.13345
+[49] Zhichen Dong, Zhanhui Zhou, Chao Yang, Jing Shao, and Yu Qiao. 2024. Attacks, Defenses and Evaluations for LLM Conversation Safety: A Survey.
+In Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies
+(Volume 1: Long Papers), Kevin Duh, Helena Gomez, and Steven Bethard (Eds.). Association for Computational Linguistics, Mexico City, Mexico,
+6734–6747. https://doi.org/10.18653/v1/2024.naacl-long.375
+[50] Haodong Duan, Jueqi Wei, Chonghua Wang, Hongwei Liu, Yixiao Fang, Songyang Zhang, Dahua Lin, and Kai Chen. 2023. BotChat: Evaluating
+LLMs’ Capabilities of Having Multi-Turn Dialogues. arXiv:2310.13650 [cs.CL] https://arxiv.org/abs/2310.13650
+[51] Zhiyuan Fan, Weinong Wang, Xing W, and Debing Zhang. 2024. SedarEval: Automated Evaluation using Self-Adaptive Rubrics. In Findings of the
+Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational
+Linguistics, Miami, Florida, USA, 16916–16930. https://doi.org/10.18653/v1/2024.findings-emnlp.984
+[52] Jiazhan Feng, Chongyang Tao, Chang Liu, Rui Yan, and Dongyan Zhao. 2022. How to Represent Context Better? An Empirical Study on
+Context Modeling for Multi-turn Response Selection. In Findings of the Association for Computational Linguistics: EMNLP 2022, Yoav Goldberg,
+Zornitsa Kozareva, and Yue Zhang (Eds.). Association for Computational Linguistics, Abu Dhabi, United Arab Emirates, 7285–7298.
+https:
+//doi.org/10.18653/v1/2022.findings-emnlp.539
+[53] Amila Ferron, Amber Shore, Ekata Mitra, and Ameeta Agrawal. 2023. MEEP: Is this Engaging? Prompting Large Language Models for Dialogue
+Evaluation in Multilingual Settings. In Findings of the Association for Computational Linguistics: EMNLP 2023, Houda Bouamor, Juan Pino, and
+Kalika Bali (Eds.). Association for Computational Linguistics, Singapore, 2078–2100. https://doi.org/10.18653/v1/2023.findings-emnlp.137
+[54] Zafeirios Fountas, Martin A Benfeghoul, Adnan Oomerjee, Fenia Christopoulou, Gerasimos Lampouras, Haitham Bou-Ammar, and Jun Wang. 2024.
+Human-like Episodic Memory for Infinite Context LLMs. arXiv:2407.09450 [cs.AI] https://arxiv.org/abs/2407.09450
+[55] Dayuan Fu, Biqing Qi, Yihuai Gao, Che Jiang, Guanting Dong, and Bowen Zhou. 2024. MSI-Agent: Incorporating Multi-Scale Insight into
+Embodied Agents for Superior Planning and Decision-Making. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language
+Processing, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 643–659.
+https://doi.org/10.18653/v1/2024.emnlp-main.38
+[56] Tingchen Fu, Xueliang Zhao, and Rui Yan. 2023. Delving into Global Dialogue Structures: Structure Planning Augmented Response Selection for
+Multi-turn Conversations. In KDD. 495–505. https://doi.org/10.1145/3580305.3599304
+[57] Luyu Gao, Aman Madaan, Shuyan Zhou, Uri Alon, Pengfei Liu, Yiming Yang, Jamie Callan, and Graham Neubig. 2023. PAL: Program-aided
+Language Models. arXiv:2211.10435 [cs.CL] https://arxiv.org/abs/2211.10435
+[58] Xiang Gao, Yizhe Zhang, Michel Galley, Chris Brockett, and Bill Dolan. 2020. Dialogue Response Ranking Training with Large-Scale Human
+Feedback Data. arXiv:2009.06978 [cs.CL] https://arxiv.org/abs/2009.06978
+[59] Sarik Ghazarian, Behnam Hedayatnia, Alexandros Papangelis, Yang Liu, and Dilek Hakkani-Tur. 2022. What is wrong with you?: Leveraging User
+Sentiment for Automatic Dialog Evaluation. In Findings of the Association for Computational Linguistics: ACL 2022, Smaranda Muresan, Preslav Nakov,
+and Aline Villavicencio (Eds.). Association for Computational Linguistics, Dublin, Ireland, 4194–4204. https://doi.org/10.18653/v1/2022.findings-
+acl.331
+[60] Ong Sing Goh, Yogan Jaya Kumar, Ngo Hea Choon, Pui Huang Leong, and Mohammad Safar. 2016. An Evaluation of the Conversation Agent
+System. In Intelligent Information and Database Systems, Ngoc Thanh Nguyen, Bogdan Trawiński, Hamido Fujita, and Tzung-Pei Hong (Eds.).
+Springer Berlin Heidelberg, Berlin, Heidelberg, 354–365.
+[61] Lotem Golany, Filippo Galgani, Maya Mamo, Nimrod Parasol, Omer Vandsburger, Nadav Bar, and Ido Dagan. 2024. Efficient Data Generation for
+Source-grounded Information-seeking Dialogs: A Use Case for Meeting Transcripts. In Findings of the Association for Computational Linguistics:
+EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA,
+1908–1925. https://doi.org/10.18653/v1/2024.findings-emnlp.106
+[62] Karthik Gopalakrishnan, Behnam Hedayatnia, Qinlang Chen, Anna Gottardi, Sanjeev Kwatra, Anu Venkatesh, Raefer Gabriel, and Dilek Hakkani-
+Tür. 2019. Topical-Chat: Towards Knowledge-Grounded Open-Domain Conversations. In Proc. Interspeech 2019. 1891–1895. https://doi.org/10.
+21437/Interspeech.2019-3079
+Manuscript submitted to ACM
+
+--- PAGE 29 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+29
+[63] Max Goplerud. 2021. 72Methods for Analyzing Parliamentary Debates. In The Politics of Legislative Debates. Oxford University Press. https://doi.
+org/10.1093/oso/9780198849063.003.0005 arXiv:https://academic.oup.com/book/0/chapter/338573529/chapter-pdf/42812502/oso-9780198849063-
+chapter-5.pdf
+[64] Milan Gritta, Gerasimos Lampouras, and Ignacio Iacobacci. 2024. HumanRankEval: Automatic Evaluation of LMs as Conversational Assistants.
+arXiv:2405.09186 [cs.CL] https://arxiv.org/abs/2405.09186
+[65] Yang Gu, Jian Cao, Yuan Guo, Shiyou Qian, and Wei Guan. 2023. Plan, Generate and Match: Scientific Workflow Recommendation with Large
+Language Models. In Service-Oriented Computing: 21st International Conference, ICSOC 2023, Rome, Italy, November 28 – December 1, 2023, Proceedings,
+Part I (Rome, Italy). Springer-Verlag, Berlin, Heidelberg, 86–102. https://doi.org/10.1007/978-3-031-48421-6_7
+[66] Yu Gu, Yiheng Shu, Hao Yu, Xiao Liu, Yuxiao Dong, Jie Tang, Jayanth Srinivasa, Hugo Latapie, and Yu Su. 2024. Middleware for LLMs: Tools Are
+Instrumental for Language Agents in Complex Environments. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language
+Processing, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 7646–7663.
+https://doi.org/10.18653/v1/2024.emnlp-main.436
+[67] Ece Gumusel, Kyrie Zhixuan Zhou, and Madelyn Rose Sanfilippo. 2024. User Privacy Harms and Risks in Conversational AI: A Proposed Framework.
+arXiv:2402.09716 [cs.HC] https://arxiv.org/abs/2402.09716
+[68] Zishan Guo, Yufei Huang, and Deyi Xiong. 2024. CToolEval: A Chinese Benchmark for LLM-Powered Agent Evaluation in Real-World API
+Interactions. In Findings of the Association for Computational Linguistics: ACL 2024, Lun-Wei Ku, Andre Martins, and Vivek Srikumar (Eds.).
+Association for Computational Linguistics, Bangkok, Thailand, 15711–15724. https://doi.org/10.18653/v1/2024.findings-acl.928
+[69] Prakhar Gupta, Chien-Sheng Wu, Wenhao Liu, and Caiming Xiong. 2022. DialFact: A Benchmark for Fact-Checking in Dialogue. In Proceedings of
+the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), Smaranda Muresan, Preslav Nakov, and Aline
+Villavicencio (Eds.). Association for Computational Linguistics, Dublin, Ireland, 3785–3801. https://doi.org/10.18653/v1/2022.acl-long.263
+[70] Ilya Gusev. 2024.
+PingPong: A Benchmark for Role-Playing Language Models with User Emulation and Multi-Model Evaluation.
+arXiv:2409.06820 [cs.CL] https://arxiv.org/abs/2409.06820
+[71] Güven Güzeldere and Stefano Franchi. 1995. Dialogues with colorful “personalities” of early AI. Stanford Hum. Rev. 4, 2 (July 1995), 161–169.
+[72] Xue Han, Yitong Wang, Qian Hu, Pengwei Hu, Chao Deng, and Junlan Feng. 2023. Log-FGAER: Logic-Guided Fine-Grained Address Entity
+Recognition from Multi-Turn Spoken Dialogue. In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, Houda
+Bouamor, Juan Pino, and Kalika Bali (Eds.). Association for Computational Linguistics, Singapore, 6988–6997. https://doi.org/10.18653/v1/2023.
+emnlp-main.432
+[73] Zengguang Hao, Jie Zhang, Binxia Xu, Yafang Wang, Gerard de Melo, and Xiaolong Li. 2023. IntentDial: An Intent Graph based Multi-Turn
+Dialogue System with Reasoning Path Visualization. arXiv:2310.11818 [cs.AI] https://arxiv.org/abs/2310.11818
+[74] Islam A. Hassan and Yvette Graham. 2024. Advancing Open-Domain Conversational Agents - Designing an Engaging System for Natural Multi-Turn
+Dialogue. In Proceedings of the 1st Workshop on Simulating Conversational Intelligence in Chat (SCI-CHAT 2024), Yvette Graham, Qun Liu, Gerasimos
+Lampouras, Ignacio Iacobacci, Sinead Madden, Haider Khalid, and Rameez Qureshi (Eds.). Association for Computational Linguistics, St. Julians,
+Malta, 75–79. https://aclanthology.org/2024.scichat-1.8/
+[75] Kostas Hatalis, Despina Christou, Joshua Myers, Steven Jones, Keith Lambert, Adam Amos-Binks, Zohreh Dannenhauer, and Dustin Dannenhauer.
+2024. Memory Matters: The Need to Improve Long-Term Memory in LLM-Agents. Proceedings of the AAAI Symposium Series (2024). https:
+//api.semanticscholar.org/CorpusID:267224915
+[76] Ji He, Jianshu Chen, Xiaodong He, Jianfeng Gao, Lihong Li, Li Deng, and Mari Ostendorf. 2016. Deep Reinforcement Learning with a Natural
+Language Action Space. arXiv:1511.04636 [cs.AI] https://arxiv.org/abs/1511.04636
+[77] Dan Hendrycks, Collin Burns, Steven Basart, Andy Zou, Mantas Mazeika, Dawn Xiaodong Song, and Jacob Steinhardt. 2020. Measuring Massive
+Multitask Language Understanding. ArXiv abs/2009.03300 (2020). https://api.semanticscholar.org/CorpusID:221516475
+[78] Ralf Herbrich, Tom Minka, and Thore Graepel. 2006. TrueSkill™: A Bayesian Skill Rating System. In Advances in Neural Information Pro-
+cessing Systems, B. Schölkopf, J. Platt, and T. Hoffman (Eds.), Vol. 19. MIT Press.
+https://proceedings.neurips.cc/paper_files/paper/2006/file/
+f44ee263952e65b3610b8ba51229d1f9-Paper.pdf
+[79] Julian Hoxha and Marsela Thanasi-Boçe. 2024. Blockchain and AI-Driven Framework for Measuring the Digital Economy in GCC. Emerging
+Science Journal (2024). https://api.semanticscholar.org/CorpusID:272139752
+[80] Sihao Hu, Tiansheng Huang, Fatih Ilhan, Selim Tekin, Gaowen Liu, Ramana Kompella, and Ling Liu. 2024. A Survey on Large Language Model-Based
+Game Agents. arXiv:2404.02039 [cs.AI] https://arxiv.org/abs/2404.02039
+[81] Shijue Huang, Wanjun Zhong, Jianqiao Lu, Qi Zhu, Jiahui Gao, Weiwen Liu, Yutai Hou, Xingshan Zeng, Yasheng Wang, Lifeng Shang, Xin Jiang,
+Ruifeng Xu, and Qun Liu. 2024. Planning, Creation, Usage: Benchmarking LLMs for Comprehensive Tool Utilization in Real-World Complex
+Scenarios. In Findings of the Association for Computational Linguistics: ACL 2024, Lun-Wei Ku, Andre Martins, and Vivek Srikumar (Eds.). Association
+for Computational Linguistics, Bangkok, Thailand, 4363–4400. https://doi.org/10.18653/v1/2024.findings-acl.259
+[82] Shih-Hong Huang, Ya-Fang Lin, Zeyu He, Chieh-Yang Huang, and Ting-Hao ’Kenneth’ Huang. 2024. How Does Conversation Length Impact
+User’s Satisfaction? A Case Study of Length-Controlled Conversations with LLM-Powered Chatbots. arXiv:2404.17025 [cs.HC] https://arxiv.org/
+abs/2404.17025
+[83] Xiao Huang, Biqing Fang, Hai Wan, and Yongmei Liu. 2017. A General Multi-agent Epistemic Planner Based on Higher-order Belief Change. In
+Proceedings of the Twenty-Sixth International Joint Conference on Artificial Intelligence (IJCAI-2017). International Joint Conferences on Artificial
+Manuscript submitted to ACM
+
+--- PAGE 30 ---
+30
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+Intelligence Organization, 1093–1101. https://doi.org/10.24963/ijcai.2017/152
+[84] Xu Huang, Weiwen Liu, Xiaolong Chen, Xingmei Wang, Hao Wang, Defu Lian, Yasheng Wang, Ruiming Tang, and Enhong Chen. 2024. Understanding
+the planning of LLM agents: A survey. arXiv:2402.02716 [cs.AI] https://arxiv.org/abs/2402.02716
+[85] Yue Huang, Jiawen Shi, Yuan Li, Chenrui Fan, Siyuan Wu, Qihui Zhang, Yixin Liu, Pan Zhou, Yao Wan, Neil Zhenqiang Gong, and Lichao
+Sun. 2024. MetaTool Benchmark for Large Language Models: Deciding Whether to Use Tools and Which to Use.
+arXiv:2310.03128 [cs.SE]
+https://arxiv.org/abs/2310.03128
+[86] Ziheng Huang, Sebastian Gutierrez, Hemanth Kamana, and Stephen MacNeil. 2023. Memory Sandbox: Transparent and Interactive Memory
+Management for Conversational Agents. arXiv:2308.01542 [cs.HC] https://arxiv.org/abs/2308.01542
+[87] David R. Hunter. 2004. MM algorithms for generalized Bradley-Terry models. The Annals of Statistics 32, 1 (2004), 384 – 406. https://doi.org/10.
+1214/aos/1079120141
+[88] Kai Tzu iunn Ong, Namyoung Kim, Minju Gwak, Hyungjoo Chae, Taeyoon Kwon, Yohan Jo, Seung won Hwang, Dongha Lee, and Jiny-
+oung Yeo. 2024. Towards Lifelong Dialogue Agents via Relation-aware Memory Construction and Timeline-augmented Response Generation.
+arXiv:2406.10996 [cs.CL] https://arxiv.org/abs/2406.10996
+[89] Jihyoung Jang, MinSeong Boo, and Hyounghun Kim. 2023. Conversation Chronicles: Towards Diverse Temporal and Relational Dynamics in Multi-
+Session Conversations. In The 2023 Conference on Empirical Methods in Natural Language Processing. https://openreview.net/forum?id=9LPJK81xy1
+[90] Patrick Jauernig, Ahmad-Reza Sadeghi, and Emmanuel Stapf. 2020. Trusted execution environments: properties, applications, and challenges. IEEE
+Security & Privacy 18, 2 (2020), 56–60.
+[91] Mourad Jbene, Abdellah Chehri, Rachid Saadane, Smail Tigani, and Gwanggil Jeon. 2024. Intent detection for task-oriented conversational agents: A
+comparative study of recurrent neural networks and transformer models. Expert Systems (2024). https://api.semanticscholar.org/CorpusID:272030065
+[92] F. Jelinek, R. L. Mercer, L. R. Bahl, and J. K. Baker. 2005. Perplexity—a measure of the difficulty of speech recognition tasks. The Journal
+of the Acoustical Society of America 62, S1 (08 2005), S63–S63.
+https://doi.org/10.1121/1.2016299 arXiv:https://pubs.aip.org/asa/jasa/article-
+pdf/62/S1/S63/11558910/s63_5_online.pdf
+[93] Qi Jia, Yizhu Liu, Siyu Ren, Kenny Q. Zhu, and Haifeng Tang. 2023. Multi-turn Response Selection using Dialogue Dependency Relations.
+arXiv:2010.01502 [cs.CL] https://arxiv.org/abs/2010.01502
+[94] Zhihua Jiang, Guanghui Ye, Dongning Rao, Di Wang, and Xin Miao. 2022. IM2: an Interpretable and Multi-category Integrated Metric Framework
+for Automatic Dialogue Evaluation. In Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing, Yoav Goldberg,
+Zornitsa Kozareva, and Yue Zhang (Eds.). Association for Computational Linguistics, Abu Dhabi, United Arab Emirates, 11091–11103. https:
+//doi.org/10.18653/v1/2022.emnlp-main.762
+[95] Jeff Johnson, Matthijs Douze, and Hervé Jégou. 2017. Billion-scale similarity search with GPUs. arXiv:1702.08734 [cs.CV] https://arxiv.org/abs/
+1702.08734
+[96] Jaylen Jones, Lingbo Mo, Eric Fosler-Lussier, and Huan Sun. 2024. A Multi-Aspect Framework for Counter Narrative Evaluation using Large
+Language Models. In Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human
+Language Technologies (Volume 2: Short Papers), Kevin Duh, Helena Gomez, and Steven Bethard (Eds.). Association for Computational Linguistics,
+Mexico City, Mexico, 147–168. https://doi.org/10.18653/v1/2024.naacl-short.14
+[97] Moussa Kamal Eddine, Guokan Shang, Antoine Tixier, and Michalis Vazirgiannis. 2022. FrugalScore: Learning Cheaper, Lighter and Faster
+Evaluation Metrics for Automatic Text Generation. In Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics
+(Volume 1: Long Papers), Smaranda Muresan, Preslav Nakov, and Aline Villavicencio (Eds.). Association for Computational Linguistics, Dublin,
+Ireland, 1305–1318. https://doi.org/10.18653/v1/2022.acl-long.93
+[98] Priyanka Kargupta, Ishika Agarwal, Dilek Hakkani Tur, and Jiawei Han. 2024. Instruct, Not Assist: LLM-based Multi-Turn Planning and Hierarchical
+Questioning for Socratic Code Debugging. In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal,
+and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 9475–9495. https://doi.org/10.18653/v1/2024.findings-
+emnlp.553
+[99] Alex Kim, Keonwoo Kim, and Sangwon Yoon. 2024. DEBATE: Devil’s Advocate-Based Assessment and Text Evaluation. arXiv:2405.09935 [cs.CL]
+https://arxiv.org/abs/2405.09935
+[100] Alex Kim, Keonwoo Kim, and Sangwon Yoon. 2024. DEBATE: Devil‘s Advocate-Based Assessment and Text Evaluation. In Findings of the Association
+for Computational Linguistics: ACL 2024, Lun-Wei Ku, Andre Martins, and Vivek Srikumar (Eds.). Association for Computational Linguistics,
+Bangkok, Thailand, 1885–1897. https://doi.org/10.18653/v1/2024.findings-acl.112
+[101] Abishek Komma, Nagesh Panyam Chandrasekarasastry, Timothy Leffel, Anuj Goyal, Angeliki Metallinou, Spyros Matsoukas, and Aram Galstyan.
+2023. Toward More Accurate and Generalizable Evaluation Metrics for Task-Oriented Dialogs. arXiv:2306.03984 [cs.CL] https://arxiv.org/abs/2306.
+03984
+[102] Eldar Kurtic, Amir Moeini, and Dan Alistarh. 2024. Mathador-LM: A Dynamic Benchmark for Mathematical Reasoning on Large Language Models.
+In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen
+(Eds.). Association for Computational Linguistics, Miami, Florida, USA, 17020–17027. https://doi.org/10.18653/v1/2024.emnlp-main.946
+[103] Wai-Chung Kwan, Xingshan Zeng, Yuxin Jiang, Yufei Wang, Liangyou Li, Lifeng Shang, Xin Jiang, Qun Liu, and Kam-Fai Wong. 2024. MT-Eval: A
+Multi-Turn Capabilities Evaluation Benchmark for Large Language Models. arXiv:2401.16745 [cs.CL] https://arxiv.org/abs/2401.16745
+Manuscript submitted to ACM
+
+--- PAGE 31 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+31
+[104] Deuksin Kwon, Sunwoo Lee, Ki Hyun Kim, Seojin Lee, Taeyoon Kim, and Eric Davis. 2023. What, When, and How to Ground: Designing User
+Persona-Aware Conversational Agents for Engaging Dialogue. In Proceedings of the 61st Annual Meeting of the Association for Computational
+Linguistics (Volume 5: Industry Track), Sunayana Sitaram, Beata Beigman Klebanov, and Jason D Williams (Eds.). Association for Computational
+Linguistics, Toronto, Canada, 707–719. https://doi.org/10.18653/v1/2023.acl-industry.68
+[105] Minseo Kwon, Yaesol Kim, and Young J. Kim. 2024. Fast and Accurate Task Planning using Neuro-Symbolic Language Models and Multi-level Goal
+Decomposition. arXiv:2409.19250 [cs.RO] https://arxiv.org/abs/2409.19250
+[106] Alon Lavie and Abhaya Agarwal. 2007. Meteor: an automatic metric for MT evaluation with high levels of correlation with human judgments.
+In Proceedings of the Second Workshop on Statistical Machine Translation (Prague, Czech Republic) (StatMT ’07). Association for Computational
+Linguistics, USA, 228–231.
+[107] Seolhwa Lee, Heuiseok Lim, and João Sedoc. 2020. An Evaluation Protocol for Generative Conversational Systems. arXiv:2010.12741 [cs.CL]
+https://arxiv.org/abs/2010.12741
+[108] Fangyu Lei, Qian Liu, Yiming Huang, Shizhu He, Jun Zhao, and Kang Liu. 2024. S3Eval: A Synthetic, Scalable, Systematic Evaluation Suite for
+Large Language Models. arXiv:2310.15147 [cs.CL] https://arxiv.org/abs/2310.15147
+[109] Quinn Leng, Jacob Portes, Sam Havens, Matei Zaharia, and Michael Carbin. 2024. Long Context RAG Performance of Large Language Models.
+arXiv:2411.03538 [cs.LG] https://arxiv.org/abs/2411.03538
+[110] Daliang Li, Ankit Singh Rawat, Manzil Zaheer, Xin Wang, Michal Lukasik, Andreas Veit, Felix Yu, and Sanjiv Kumar. 2023. Large Language Models
+with Controllable Working Memory. In Findings of the Association for Computational Linguistics: ACL 2023, Anna Rogers, Jordan Boyd-Graber, and
+Naoaki Okazaki (Eds.). Association for Computational Linguistics, Toronto, Canada, 1774–1793. https://doi.org/10.18653/v1/2023.findings-acl.112
+[111] Dacheng Li, Rulin Shao, Anze Xie, Ying Sheng, Lianmin Zheng, Joseph Gonzalez, Ion Stoica, Xuezhe Ma, and Hao Zhang. 2023. How Long
+Can Context Length of Open-Source LLMs truly Promise?. In NeurIPS 2023 Workshop on Instruction Tuning and Instruction Following.
+https:
+//openreview.net/forum?id=LywifFNXV5
+[112] Kenneth Li, Yiming Wang, Fernanda Viégas, and Martin Wattenberg. 2024. Dialogue Action Tokens: Steering Language Models in Goal-Directed
+Dialogue with a Multi-Turn Planner. arXiv:2406.11978 [cs.CL] https://arxiv.org/abs/2406.11978
+[113] Margaret Li, Jason Weston, and Stephen Roller. 2019. ACUTE-EVAL: Improved Dialogue Evaluation with Optimized Questions and Multi-turn
+Comparisons. arXiv:1909.03087 [cs.CL] https://arxiv.org/abs/1909.03087
+[114] Minghao Li, Yingxiu Zhao, Bowen Yu, Feifan Song, Hangyu Li, Haiyang Yu, Zhoujun Li, Fei Huang, and Yongbin Li. 2023. API-Bank: A Comprehensive
+Benchmark for Tool-Augmented LLMs. In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, Houda Bouamor,
+Juan Pino, and Kalika Bali (Eds.). Association for Computational Linguistics, Singapore, 3102–3116. https://doi.org/10.18653/v1/2023.emnlp-main.187
+[115] Xinzhe Li. 2024. A Review of Prominent Paradigms for LLM-Based Agents: Tool Use (Including RAG), Planning, and Feedback Learning.
+arXiv:2406.05804 [cs.AI] https://arxiv.org/abs/2406.05804
+[116] Yanran Li, Hui Su, Xiaoyu Shen, Wenjie Li, Ziqiang Cao, and Shuzi Niu. 2017. DailyDialog: A Manually Labelled Multi-turn Dialogue Dataset.
+arXiv:1710.03957 [cs.CL] https://arxiv.org/abs/1710.03957
+[117] Yixuan Li, Fangzhen Wu, Yanan Jiang, Yongbin Xie, and Xiaojiang Xu. 2020. Improve the Response Diversity of Multi-turn Dialogue System
+with Bidirectional Distillation. In Proceedings of the 28th International Conference on Computational Linguistics. International Committee on
+Computational Linguistics, 1652–1662. https://doi.org/10.18653/v1/2020.coling-main.145
+[118] Youquan Li, Miao Zheng, Fan Yang, Guosheng Dong, Bin Cui, Weipeng Chen, Zenan Zhou, and Wentao Zhang. 2024. FB-Bench: A Fine-Grained
+Multi-Task Benchmark for Evaluating LLMs’ Responsiveness to Human Feedback. arXiv:2410.09412 [cs.CL] https://arxiv.org/abs/2410.09412
+[119] Xinnian Liang, Bing Wang, Hui Huang, Shuangzhi Wu, Peihao Wu, Lu Lu, Zejun Ma, and Zhoujun Li. 2023. Unleashing Infinite-Length Input Capacity
+for Large-scale Language Models with Self-Controlled Memory System. ArXiv abs/2304.13343 (2023). https://api.semanticscholar.org/CorpusID:
+268241203
+[120] Jonathan Light, Min Cai, Weiqin Chen, Guanzhi Wang, Xiusi Chen, Wei Cheng, Yisong Yue, and Ziniu Hu. 2024. Strategist: Learning Strategic
+Skills by LLMs via Bi-Level Tree Search. arXiv:2408.10635 [cs.AI] https://arxiv.org/abs/2408.10635
+[121] Chin-Yew Lin. 2004. ROUGE: A Package for Automatic Evaluation of Summaries. In Text Summarization Branches Out. Association for Computational
+Linguistics, Barcelona, Spain, 74–81. https://aclanthology.org/W04-1013
+[122] Fei Lin, Cong Zhang, Shengqiang Liu, and Hong Ma. 2020. A Hierarchical Structured Multi-Head Attention Network for Multi-Turn Response
+Generation. IEEE Access 8 (2020), 46802–46810. https://doi.org/10.1109/ACCESS.2020.2977471
+[123] Yen-Ting Lin and Yun-Nung Chen. 2023. LLM-Eval: Unified Multi-Dimensional Automatic Evaluation for Open-Domain Conversations with Large
+Language Models. In Proceedings of the 5th Workshop on NLP for Conversational AI (NLP4ConvAI 2023), Yun-Nung Chen and Abhinav Rastogi (Eds.).
+Association for Computational Linguistics, Toronto, Canada, 47–58. https://doi.org/10.18653/v1/2023.nlp4convai-1.5
+[124] Anqi Liu, Bo Wang, Yue Tan, Dongming Zhao, Kun Huang, Ruifang He, and Yuexian Hou. 2023. MTGP: Multi-turn Target-oriented Dialogue Guided
+by Generative Global Path with Flexible Turns. In Findings of the Association for Computational Linguistics: ACL 2023, Anna Rogers, Jordan Boyd-
+Graber, and Naoaki Okazaki (Eds.). Association for Computational Linguistics, Toronto, Canada, 259–271. https://doi.org/10.18653/v1/2023.findings-
+acl.18
+[125] Bing Liu, Zhou Jianxiang, Dan Meng, and Haonan Lu. 2024. An Evaluation Mechanism of LLM-based Agents on Manipulating APIs. In Findings of the
+Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational
+Linguistics, Miami, Florida, USA, 4649–4662. https://doi.org/10.18653/v1/2024.findings-emnlp.267
+Manuscript submitted to ACM
+
+--- PAGE 32 ---
+32
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+[126] Hang Liu, Meng Chen, Youzheng Wu, Xiaodong He, and Bowen Zhou. 2021. Conversational Query Rewriting with Self-supervised Learning.
+arXiv:2102.04708 [cs.CL] https://arxiv.org/abs/2102.04708
+[127] Hao Liu, Zi-Yi Dou, Yixin Wang, Nanyun Peng, and Yisong Yue. 2024. Uncertainty Calibration for Tool-Using Language Agents. In Findings of the
+Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational
+Linguistics, Miami, Florida, USA, 16781–16805. https://doi.org/10.18653/v1/2024.findings-emnlp.978
+[128] Junhua Liu, Tan Yong Keat, Bin Fu, and Kwan Hui Lim. 2024. LARA: Linguistic-Adaptive Retrieval-Augmentation for Multi-Turn Intent Classification.
+In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: Industry Track, Franck Dernoncourt, Daniel Preoţiuc-Pietro,
+and Anastasia Shimorina (Eds.). Association for Computational Linguistics, Miami, Florida, US, 1096–1106. https://doi.org/10.18653/v1/2024.emnlp-
+industry.82
+[129] Lei Liu, Xiaoyan Yang, Yue Shen, Binbin Hu, Zhiqiang Zhang, Jinjie Gu, and Guannan Zhang. 2023. Think-in-Memory: Recalling and Post-thinking
+Enable LLMs with Long-Term Memory. arXiv:2311.08719 [cs.CL] https://arxiv.org/abs/2311.08719
+[130] Na Liu, Liangyu Chen, Xiaoyu Tian, Wei Zou, Kaijiang Chen, and Ming Cui. 2024. From LLM to Conversational Agent: A Memory Enhanced
+Architecture with Fine-Tuning of Large Language Models. arXiv:2401.02777 [cs.CL] https://arxiv.org/abs/2401.02777
+[131] Shuo Liu, Kaining Ying, Hao Zhang, Yue Yang, Yuqi Lin, Tianle Zhang, Chuanhao Li, Yu Qiao, Ping Luo, Wenqi Shao, and Kaipeng Zhang.
+2024.
+ConvBench: A Multi-Turn Conversation Evaluation Benchmark with Hierarchical Capability for Large Vision-Language Models.
+arXiv:2403.20194 [cs.MM] https://arxiv.org/abs/2403.20194
+[132] Xinyi Liu, Pinxin Liu, and Hangfeng He. 2024. An Empirical Analysis on Large Language Models in Debate Evaluation. In Proceedings of the 62nd
+Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers), Lun-Wei Ku, Andre Martins, and Vivek Srikumar (Eds.).
+Association for Computational Linguistics, Bangkok, Thailand, 470–487. https://doi.org/10.18653/v1/2024.acl-short.44
+[133] Xiao Liu, Hao Yu, Hanchen Zhang, Yifan Xu, Xuanyu Lei, Hanyu Lai, Yu Gu, Hangliang Ding, Kaiwen Men, Kejuan Yang, Shudan Zhang, Xiang
+Deng, Aohan Zeng, Zhengxiao Du, Chenhui Zhang, Sheng Shen, Tianjun Zhang, Yu Su, Huan Sun, Minlie Huang, Yuxiao Dong, and Jie Tang. 2023.
+AgentBench: Evaluating LLMs as Agents. arXiv:2308.03688 [cs.AI] https://arxiv.org/abs/2308.03688
+[134] Yizhu Liu, Qi Jia, and Kenny Zhu. 2022. Reference-free Summarization Evaluation via Semantic Correlation and Compression Ratio. In Proceedings
+of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Marine
+Carpuat, Marie-Catherine de Marneffe, and Ivan Vladimir Meza Ruiz (Eds.). Association for Computational Linguistics, Seattle, United States,
+2109–2115. https://doi.org/10.18653/v1/2022.naacl-main.153
+[135] Ziyu Liu, Tao Chu, Yuhang Zang, Xilin Wei, Xiaoyi Dong, Pan Zhang, Zijian Liang, Yuanjun Xiong, Yu Qiao, Dahua Lin, and Jiaqi Wang. 2024.
+MMDU: A Multi-Turn Multi-Image Dialog Understanding Benchmark and Instruction-Tuning Dataset for LVLMs. arXiv:2406.11833 [cs.CV]
+https://arxiv.org/abs/2406.11833
+[136] Zijun Liu, Yanzhe Zhang, Peng Li, Yang Liu, and Diyi Yang. 2024. A Dynamic LLM-Powered Agent Network for Task-Oriented Agent Collaboration.
+arXiv:2310.02170 [cs.CL] https://arxiv.org/abs/2310.02170
+[137] Zhiling Luo, Qiankun Shi, Sha Zhao, Wei Zhou, Haiqing Chen, Yuankai Ma, and Haitao Leng. 2022. AliCHI: A Large-scale Multi-modal Dataset and
+Automated Evaluation Tool for Human-like Dialogue Systems. arXiv:2212.05489 [cs.HC] https://arxiv.org/abs/2212.05489
+[138] Daoming Lyu, Bo Liu, and Jianshu Chen. 2022. PRIMA: Planner-Reasoner Inside a Multi-task Reasoning Agent.
+arXiv:2202.00531 [cs.AI]
+https://arxiv.org/abs/2202.00531
+[139] Aman Madaan, Niket Tandon, Prakhar Gupta, Skyler Hallinan, Luyu Gao, Sarah Wiegreffe, Uri Alon, Nouha Dziri, Shrimai Prabhumoye, Yiming
+Yang, Shashank Gupta, Bodhisattwa Prasad Majumder, Katherine Hermann, Sean Welleck, Amir Yazdanbakhsh, and Peter Clark. 2023. Self-Refine:
+Iterative Refinement with Self-Feedback. arXiv:2303.17651 [cs.CL] https://arxiv.org/abs/2303.17651
+[140] Adyasha Maharana, Dong-Ho Lee, Sergey Tulyakov, Mohit Bansal, Francesco Barbieri, and Yuwei Fang. 2024. Evaluating Very Long-Term
+Conversational Memory of LLM Agents. arXiv:2402.17753 [cs.CL] https://arxiv.org/abs/2402.17753
+[141] Shengyu Mao, Xiaohan Wang, Mengru Wang, Yong Jiang, Pengjun Xie, Fei Huang, and Ningyu Zhang. 2024. Editing Personality for Large Language
+Models. arXiv:2310.02168 [cs.CL] https://arxiv.org/abs/2310.02168
+[142] Laiba Mehnaz, Debanjan Mahata, Rakesh Gosangi, Uma Sushmitha Gunturi, Riya Jain, Gauri Gupta, Amardeep Kumar, Isabelle G. Lee, Anish
+Acharya, and Rajiv Ratn Shah. 2021. GupShup: Summarizing Open-Domain Code-Switched Conversations. In Conference on Empirical Methods in
+Natural Language Processing. https://api.semanticscholar.org/CorpusID:243865218
+[143] Ninareh Mehrabi, Ahmad Beirami, Fred Morstatter, and Aram Galstyan. 2022. Robust Conversational Agents against Imperceptible Toxicity
+Triggers. In Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language
+Technologies, Marine Carpuat, Marie-Catherine de Marneffe, and Ivan Vladimir Meza Ruiz (Eds.). Association for Computational Linguistics, Seattle,
+United States, 2831–2847. https://doi.org/10.18653/v1/2022.naacl-main.204
+[144] Shikib Mehri, Mihail Eric, and Dilek Hakkani-Tur. 2020. DialoGLUE: A Natural Language Understanding Benchmark for Task-Oriented Dialogue.
+arXiv:2009.13570 [cs.CL] https://arxiv.org/abs/2009.13570
+[145] Erinc Merdivan, Deepika Singh, Sten Hanke, Johannes Kropf, Andreas Holzinger, and Matthieu Geist. 2020. Human Annotated Dialogues Dataset
+for Natural Conversational Agents. Applied Sciences (2020). https://api.semanticscholar.org/CorpusID:210874219
+[146] Erinc Merdivan, Deepika Singh, Sten Hanke, Johannes Kropf, Andreas Holzinger, and Matthieu Geist. 2020. Human Annotated Dialogues Dataset
+for Natural Conversational Agents. Applied Sciences 10, 3 (2020). https://doi.org/10.3390/app10030762
+Manuscript submitted to ACM
+
+--- PAGE 33 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+33
+[147] Grégoire Mialon, Clémentine Fourrier, Thomas Wolf, Yann LeCun, and Thomas Scialom. 2024. GAIA: a benchmark for General AI Assistants. In
+The Twelfth International Conference on Learning Representations, ICLR 2024, Vienna, Austria, May 7-11, 2024. OpenReview.net. https://openreview.
+net/forum?id=fibxvahvs3
+[148] Erik Miehling, Manish Nagireddy, Prasanna Sattigeri, Elizabeth M. Daly, David Piorkowski, and John T. Richards. 2024. Language Models
+in Dialogue: Conversational Maxims for Human-AI Interactions. In Findings of the Association for Computational Linguistics: EMNLP 2024,
+Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 14420–14437.
+https://doi.org/10.18653/v1/2024.findings-emnlp.843
+[149] Eric Mitchell, Charles Lin, Antoine Bosselut, Christopher D. Manning, and Chelsea Finn. 2022.
+Memory-Based Model Editing at Scale.
+arXiv:2206.06520 [cs.AI] https://arxiv.org/abs/2206.06520
+[150] Fengran Mo, Chen Qu, Kelong Mao, Yihong Wu, Zhan Su, Kaiyu Huang, and Jian-Yun Nie. 2024. Aligning Query Representation with Rewritten
+Query and Relevance Judgments in Conversational Search. arXiv:2407.20189 [cs.IR] https://arxiv.org/abs/2407.20189
+[151] Ali Modarressi, Ayyoob Imani, Mohsen Fayyaz, and Hinrich Schütze. 2024. RET-LLM: Towards a General Read-Write Memory for Large Language
+Models. arXiv:2305.14322 [cs.CL] https://arxiv.org/abs/2305.14322
+[152] Behrad Moniri, Hamed Hassani, and Edgar Dobriban. 2024.
+Evaluating the Performance of Large Language Models via Debates.
+arXiv:2406.11044 [cs.CL] https://arxiv.org/abs/2406.11044
+[153] Christian Muise, Tathagata Chakraborti, Shubham Agarwal, Ondrej Bajgar, Arunima Chaudhary, Luis A. Lastras-Montano, Josef Ondrej, Miroslav
+Vodolan, and Charlie Wiecha. 2019. Planning for Goal-Oriented Dialogue Systems. arXiv:1910.08137 [cs.AI] https://arxiv.org/abs/1910.08137
+[154] Vinod Muthusamy, Yara Rizk, Kiran Kate, Praveen Venkateswaran, Vatche Isahagian, Ashu Gulati, and Parijat Dube. 2023. Towards large
+language model-based personal agents in the enterprise: Current trends and open problems. In Findings of the Association for Computational
+Linguistics: EMNLP 2023, Houda Bouamor, Juan Pino, and Kalika Bali (Eds.). Association for Computational Linguistics, Singapore, 6909–6921.
+https://doi.org/10.18653/v1/2023.findings-emnlp.461
+[155] Linyong Nan, Ellen Zhang, Weijin Zou, Yilun Zhao, Wenfei Zhou, and Arman Cohan. 2024. On Evaluating the Integration of Reasoning and Action in
+LLM Agents with Database Question Answering. In Findings of the Association for Computational Linguistics: NAACL 2024, Kevin Duh, Helena Gomez,
+and Steven Bethard (Eds.). Association for Computational Linguistics, Mexico City, Mexico, 4556–4579. https://doi.org/10.18653/v1/2024.findings-
+naacl.284
+[156] Jinjie Ni, Tom Young, Vlad Pandelea, Fuzhao Xue, and Erik Cambria. 2022. Recent Advances in Deep Learning Based Dialogue Systems: A
+Systematic Survey. arXiv:2105.04387 [cs.CL] https://arxiv.org/abs/2105.04387
+[157] Erik Nijkamp, Bo Pang, Hiroaki Hayashi, Lifu Tu, Huan Wang, Yingbo Zhou, Silvio Savarese, and Caiming Xiong. 2023. CodeGen: An Open
+Large Language Model for Code with Multi-Turn Program Synthesis. In The Eleventh International Conference on Learning Representations.
+https://openreview.net/forum?id=iaYcJKpY2B_
+[158] Takuma Okubo and Masaki Takahashi. 2023. Multi-Agent Action Graph Based Task Allocation and Path Planning Considering Changes in
+Environment. IEEE Access 11 (2023), 21160–21175. https://doi.org/10.1109/ACCESS.2023.3249757
+[159] Oluwatobi Olabiyi, Alan O Salimov, Anish Khazane, and Erik Mueller. 2019. Multi-turn Dialogue Response Generation in an Adversarial Learning
+Framework. In Proceedings of the First Workshop on NLP for Conversational AI, Yun-Nung Chen, Tania Bedrax-Weiss, Dilek Hakkani-Tur, Anuj
+Kumar, Mike Lewis, Thang-Minh Luong, Pei-Hao Su, and Tsung-Hsien Wen (Eds.). Association for Computational Linguistics, Florence, Italy,
+121–132. https://doi.org/10.18653/v1/W19-4114
+[160] OpenAI. 2023. ChatGPT. https://chat.openai.com. https://chat.openai.com Accessed: November 19, 2024.
+[161] OpenAI. 2024. ChatGPT Plugins. https://openai.com/index/chatgpt-plugins/ Accessed: 2024-11-21.
+[162] OpenAI. 2024. GPT-4 Technical Report. arXiv preprint arXiv:2303.08774 (March 2024). arXiv:2303.08774 [cs.CL] https://arxiv.org/abs/2303.08774
+Last revised on March 4, 2024.
+[163] OpenAI. 2025. Learning to Reason with LLMs. https://openai.com/index/learning-to-reason-with-llms/ Accessed: 2025-01-06.
+[164] Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, Pamela Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex
+Ray, John Schulman, Jacob Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda Askell, Peter Welinder, Paul Christiano, Jan Leike, and Ryan
+Lowe. 2022. Training language models to follow instructions with human feedback. arXiv:2203.02155 [cs.CL] https://arxiv.org/abs/2203.02155
+[165] Matthew J Page, Joanne E McKenzie, Patrick M Bossuyt, Isabelle Boutron, Tammy C Hoffmann, Cynthia D Mulrow, Larissa Shamseer, Jennifer M
+Tetzlaff, Elie A Akl, Sue E Brennan, et al. 2021. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. bmj 372 (2021).
+[166] Arka Pal, Deep Karkhanis, Manley Roberts, Samuel Dooley, Arvind Sundararajan, and Siddartha Naidu. 2023. Giraffe: Adventures in Expanding
+Context Lengths in LLMs. arXiv:2308.10882 [cs.AI] https://arxiv.org/abs/2308.10882
+[167] Kishore Papineni, Salim Roukos, Todd Ward, and Wei-Jing Zhu. 2002. BLEU: a method for automatic evaluation of machine translation. In
+Proceedings of the 40th Annual Meeting on Association for Computational Linguistics (Philadelphia, Pennsylvania) (ACL ’02). Association for
+Computational Linguistics, USA, 311–318. https://doi.org/10.3115/1073083.1073135
+[168] ChaeHun Park, Minseok Choi, Dohyun Lee, and Jaegul Choo. 2024. PairEval: Open-domain Dialogue Evaluation with Pairwise Comparison.
+arXiv:2404.01015 [cs.CL] https://arxiv.org/abs/2404.01015
+[169] Joon Sung Park, Joseph C. O’Brien, Carrie J. Cai, Meredith Ringel Morris, Percy Liang, and Michael S. Bernstein. 2023. Generative Agents: Interactive
+Simulacra of Human Behavior. arXiv:2304.03442 [cs.HC] https://arxiv.org/abs/2304.03442
+Manuscript submitted to ACM
+
+--- PAGE 34 ---
+34
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+[170] Shishir G. Patil, Tianjun Zhang, Xin Wang, and Joseph E. Gonzalez. 2023. Gorilla: Large Language Model Connected with Massive APIs.
+arXiv:2305.15334 [cs.CL] https://arxiv.org/abs/2305.15334
+[171] Vitou Phy, Yang Zhao, and Akiko Aizawa. 2020. Deconstruct to Reconstruct a Configurable Evaluation Metric for Open-Domain Dialogue Systems.
+arXiv:2011.00483 [cs.CL] https://arxiv.org/abs/2011.00483
+[172] Matt Post. 2018. A Call for Clarity in Reporting BLEU Scores. arXiv:1804.08771 [cs.CL] https://arxiv.org/abs/1804.08771
+[173] Archiki Prasad, Alexander Koller, Mareike Hartmann, Peter Clark, Ashish Sabharwal, Mohit Bansal, and Tushar Khot. 2024. ADaPT: As-Needed
+Decomposition and Planning with Language Models. In Findings of the Association for Computational Linguistics: NAACL 2024, Kevin Duh, Helena
+Gomez, and Steven Bethard (Eds.). Association for Computational Linguistics, Mexico City, Mexico, 4226–4252. https://doi.org/10.18653/v1/2024.
+findings-naacl.264
+[174] Ofir Press, Muru Zhang, Sewon Min, Ludwig Schmidt, Noah A. Smith, and Mike Lewis. 2023. Measuring and Narrowing the Compositionality Gap
+in Language Models. arXiv:2210.03350 [cs.CL] https://arxiv.org/abs/2210.03350
+[175] Shanbao Qiao, Xuebing Liu, and Seung-Hoon Na. 2024. COMEM: In-Context Retrieval-Augmented Mass-Editing Memory in Large Language
+Models. In Findings of the Association for Computational Linguistics: NAACL 2024, Kevin Duh, Helena Gomez, and Steven Bethard (Eds.). Association
+for Computational Linguistics, Mexico City, Mexico, 2333–2347. https://doi.org/10.18653/v1/2024.findings-naacl.151
+[176] Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Lauren Hong,
+Runchu Tian, Ruobing Xie, Jie Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu, and Maosong Sun. 2023. ToolLLM: Facilitating Large Language Models
+to Master 16000+ Real-world APIs. arXiv:2307.16789 [cs.AI] https://arxiv.org/abs/2307.16789
+[177] Huachuan Qiu, Hongliang He, Shuai Zhang, Anqi Li, and Zhenzhong Lan. 2024. SMILE: Single-turn to Multi-turn Inclusive Language Expansion
+via ChatGPT for Mental Health Support. In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal,
+and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 615–636. https://doi.org/10.18653/v1/2024.findings-
+emnlp.34
+[178] L. Rabiner and B. Juang. 1986. An introduction to hidden Markov models. IEEE ASSP Magazine 3, 1 (1986), 4–16. https://doi.org/10.1109/MASSP.
+1986.1165342
+[179] Alec Radford and Karthik Narasimhan. 2018. Improving Language Understanding by Generative Pre-Training. https://api.semanticscholar.org/
+CorpusID:49313245
+[180] Alec Radford, Jeff Wu, Rewon Child, David Luan, Dario Amodei, and Ilya Sutskever. 2019. Language Models are Unsupervised Multitask Learners.
+https://api.semanticscholar.org/CorpusID:160025533
+[181] Merle M. Reimann, Catharine Oertel, Florian A. Kunneman, and Koen V. Hindriks. 2023. Predicting Interaction Quality Aspects Using Level-
+Based Scores for Conversational Agents. Proceedings of the 23rd ACM International Conference on Intelligent Virtual Agents (2023).
+https:
+//api.semanticscholar.org/CorpusID:266437223
+[182] Liliang Ren, Mankeerat Sidhu, Qi Zeng, Revanth Gangi Reddy, Heng Ji, and ChengXiang Zhai. 2023. C-PMI: Conditional Pointwise Mutual
+Information for Turn-level Dialogue Evaluation. arXiv:2306.15245 [cs.CL] https://arxiv.org/abs/2306.15245
+[183] Stephen E. Robertson. 2004. Understanding inverse document frequency: on theoretical arguments for IDF. J. Documentation 60 (2004), 503–520.
+https://api.semanticscholar.org/CorpusID:8864928
+[184] Ramon Ruiz-Dolz, Stella Heras, and Ana Garcia. 2023. Automatic Debate Evaluation with Argumentation Semantics and Natural Language
+Argument Graph Networks. In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, Houda Bouamor, Juan Pino,
+and Kalika Bali (Eds.). Association for Computational Linguistics, Singapore, 6030–6040. https://doi.org/10.18653/v1/2023.emnlp-main.368
+[185] Gabriel Sarch, Yue Wu, Michael Tarr, and Katerina Fragkiadaki. 2023. Open-Ended Instructable Embodied Agents with Memory-Augmented Large
+Language Models. In Findings of the Association for Computational Linguistics: EMNLP 2023, Houda Bouamor, Juan Pino, and Kalika Bali (Eds.).
+Association for Computational Linguistics, Singapore, 3468–3500. https://doi.org/10.18653/v1/2023.findings-emnlp.226
+[186] Aalok Sathe, Salar Ather, Tuan Manh Le, Nathan Perry, and Joonsuk Park. 2020. Automated Fact-Checking of Claims from Wikipedia. In Proceedings
+of the Twelfth Language Resources and Evaluation Conference, Nicoletta Calzolari, Frédéric Béchet, Philippe Blache, Khalid Choukri, Christopher
+Cieri, Thierry Declerck, Sara Goggi, Hitoshi Isahara, Bente Maegaard, Joseph Mariani, Hélène Mazo, Asuncion Moreno, Jan Odijk, and Stelios
+Piperidis (Eds.). European Language Resources Association, Marseille, France, 6874–6882. https://aclanthology.org/2020.lrec-1.849/
+[187] Aalok Sathe and Joonsuk Park. 2021. Automatic Fact-Checking with Document-level Annotations using BERT and Multiple Instance Learning.
+In Proceedings of the Fourth Workshop on Fact Extraction and VERification (FEVER), Rami Aly, Christos Christodoulopoulos, Oana Cocarascu,
+Zhijiang Guo, Arpit Mittal, Michael Schlichtkrull, James Thorne, and Andreas Vlachos (Eds.). Association for Computational Linguistics, Dominican
+Republic, 101–107. https://doi.org/10.18653/v1/2021.fever-1.11
+[188] Ritvik Setty and Vinay Setty. 2024. QuestGen: Effectiveness of Question Generation Methods for Fact-Checking Applications. In Proceedings of the
+33rd ACM International Conference on Information and Knowledge Management (CIKM ’24). ACM, 4036–4040. https://doi.org/10.1145/3627673.3679985
+[189] Junxiao Shen, Boyin Yang, John J. Dudley, and Per Ola Kristensson. 2022. KWickChat: A Multi-Turn Dialogue System for AAC Using Context-
+Aware Sentence Generation by Bag-of-Keywords. Proceedings of the 27th International Conference on Intelligent User Interfaces (2022). https:
+//api.semanticscholar.org/CorpusID:247585177
+[190] Yongliang Shen, Kaitao Song, Xu Tan, Dongsheng Li, Weiming Lu, and Yueting Zhuang. 2023. HuggingGPT: Solving AI Tasks with ChatGPT and
+its Friends in Hugging Face. arXiv:2303.17580 [cs.CL] https://arxiv.org/abs/2303.17580
+Manuscript submitted to ACM
+
+--- PAGE 35 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+35
+[191] Yuanhao Shen, Xiaodan Zhu, and Lei Chen. 2024. SMARTCAL: An Approach to Self-Aware Tool-Use Evaluation and Calibration. In Proceedings of
+the 2024 Conference on Empirical Methods in Natural Language Processing: Industry Track, Franck Dernoncourt, Daniel Preoţiuc-Pietro, and Anastasia
+Shimorina (Eds.). Association for Computational Linguistics, Miami, Florida, US, 774–789. https://doi.org/10.18653/v1/2024.emnlp-industry.59
+[192] Wentao Shi, Mengqi Yuan, Junkang Wu, Qifan Wang, and Fuli Feng. 2024. Direct Multi-Turn Preference Optimization for Language Agents. In
+Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen
+(Eds.). Association for Computational Linguistics, Miami, Florida, USA, 2312–2324. https://doi.org/10.18653/v1/2024.emnlp-main.138
+[193] Zhengliang Shi, Shen Gao, Xiuyi Chen, Yue Feng, Lingyong Yan, Haibo Shi, Dawei Yin, Pengjie Ren, Suzan Verberne, and Zhaochun Ren.
+2024. Learning to Use Tools via Cooperative and Interactive Agents. In Findings of the Association for Computational Linguistics: EMNLP 2024,
+Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 10642–10657.
+https://doi.org/10.18653/v1/2024.findings-emnlp.624
+[194] Zhengliang Shi, Weiwei Sun, Shuo Zhang, Zhen Zhang, Pengjie Ren, and Zhaochun Ren. 2023. RADE: Reference-Assisted Dialogue Evaluation
+for Open-Domain Dialogue. In Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers),
+Anna Rogers, Jordan Boyd-Graber, and Naoaki Okazaki (Eds.). Association for Computational Linguistics, Toronto, Canada, 12856–12875. https:
+//doi.org/10.18653/v1/2023.acl-long.719
+[195] Jeonghoon Shim, Gyuhyeon Seo, Cheongsu Lim, and Yohan Jo. 2025. ToolDial: Multi-turn Dialogue Generation Method for Tool-Augmented
+Language Models. In The Thirteenth International Conference on Learning Representations. https://openreview.net/forum?id=J1J5eGJsKZ
+[196] Harmanpreet Singh, Nikhil Verma, Yixiao Wang, Manasa Bharadwaj, Homa Fashandi, Kevin Ferreira, and Chul Lee. 2024. Personal Large Language
+Model Agents: A Case Study on Tailored Travel Planning. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing:
+Industry Track, Franck Dernoncourt, Daniel Preoţiuc-Pietro, and Anastasia Shimorina (Eds.). Association for Computational Linguistics, Miami,
+Florida, US, 486–514. https://doi.org/10.18653/v1/2024.emnlp-industry.37
+[197] Ishika Singh, Valts Blukis, Arsalan Mousavian, Ankit Goyal, Danfei Xu, Jonathan Tremblay, Dieter Fox, Jesse Thomason, and Animesh Garg. 2022.
+ProgPrompt: Generating Situated Robot Task Plans using Large Language Models. arXiv:2209.11302 [cs.RO] https://arxiv.org/abs/2209.11302
+[198] Ishika Singh, David Traum, and Jesse Thomason. 2024. TwoStep: Multi-agent Task Planning using Classical Planners and Large Language Models.
+arXiv:2403.17246 [cs.AI] https://arxiv.org/abs/2403.17246
+[199] Ved Sirdeshmukh, Kaustubh Deshpande, Johannes Mols, Lifeng Jin, Ed-Yeremai Cardona, Dean Lee, Jeremy Kritz, Willow Primack, Summer
+Yue, and Chen Xing. 2025. MultiChallenge: A Realistic Multi-Turn Conversation Evaluation Benchmark Challenging to Frontier LLMs. CoRR
+abs/2501.17399 (2025). https://doi.org/10.48550/ARXIV.2501.17399 arXiv:2501.17399
+[200] Eric Smith, Orion Hsu, Rebecca Qian, Stephen Roller, Y-Lan Boureau, and Jason Weston. 2022. Human Evaluation of Conversations is an Open
+Problem: comparing the sensitivity of various methods for evaluating dialogue agents. In Proceedings of the 4th Workshop on NLP for Conversational
+AI, Bing Liu, Alexandros Papangelis, Stefan Ultes, Abhinav Rastogi, Yun-Nung Chen, Georgios Spithourakis, Elnaz Nouri, and Weiyan Shi (Eds.).
+Association for Computational Linguistics, Dublin, Ireland, 77–97. https://doi.org/10.18653/v1/2022.nlp4convai-1.8
+[201] Guijin Son, Hyunwoo Ko, Hoyoung Lee, Yewon Kim, and Seunghyeok Hong. 2024. LLM-as-a-Judge & Reward Model: What They Can and Cannot
+Do. arXiv:2409.11239 [cs.CL] https://arxiv.org/abs/2409.11239
+[202] Alessandro Sordoni, Michel Galley, Michael Auli, Chris Brockett, Yangfeng Ji, Margaret Mitchell, Jian-Yun Nie, Jianfeng Gao, and Bill Dolan. 2015.
+A Neural Network Approach to Context-Sensitive Generation of Conversational Responses. In Proceedings of the 2015 Conference of the North
+American Chapter of the Association for Computational Linguistics: Human Language Technologies, Rada Mihalcea, Joyce Chai, and Anoop Sarkar
+(Eds.). Association for Computational Linguistics, Denver, Colorado, 196–205. https://doi.org/10.3115/v1/N15-1020
+[203] Akshaya Kesarimangalam Srinivasan, Shambhavi Singh, Geordan Gutow, Howie Choset, and Bhaskar Vundurthy. 2023. Multi-agent Collective
+Construction using 3D Decomposition. arXiv:2309.00985 [cs.RO] https://arxiv.org/abs/2309.00985
+[204] Nisan Stiennon, Long Ouyang, Jeffrey Wu, Daniel Ziegler, Ryan Lowe, Chelsea Voss, Alec Radford, Dario Amodei, and Paul F Christiano.
+2020. Learning to summarize with human feedback. In Advances in Neural Information Processing Systems, H. Larochelle, M. Ranzato, R. Had-
+sell, M.F. Balcan, and H. Lin (Eds.), Vol. 33. Curran Associates, Inc., 3008–3021.
+https://proceedings.neurips.cc/paper_files/paper/2020/file/
+1f89885d556929e98d3ef9b86448f951-Paper.pdf
+[205] Hui Su, Xiaoyu Shen, Rongzhi Zhang, Fei Sun, Pengwei Hu, Cheng Niu, and Jie Zhou. 2019. Improving Multi-turn Dialogue Modelling with
+Utterance ReWriter. In Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics, Anna Korhonen, David Traum, and
+Lluís Màrquez (Eds.). Association for Computational Linguistics, Florence, Italy, 22–31. https://doi.org/10.18653/v1/P19-1003
+[206] Haotian Sun, Yuchen Zhuang, Lingkai Kong, Bo Dai, and Chao Zhang. 2023. AdaPlanner: Adaptive Planning from Feedback with Language Models.
+arXiv:2305.16653 [cs.CL] https://arxiv.org/abs/2305.16653
+[207] Kai Sun, Yushi Bai, Ji Qi, Lei Hou, and Juanzi Li. 2024. MM-MATH: Advancing Multimodal Math Evaluation with Process Evaluation and Fine-
+grained Classification. In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung
+Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 1358–1375. https://doi.org/10.18653/v1/2024.findings-emnlp.73
+[208] Jihoon Tack, Jaehyung Kim, Eric Mitchell, Jinwoo Shin, Yee Whye Teh, and Jonathan Richard Schwarz. 2024. Online Adaptation of Language
+Models with a Memory of Amortized Contexts. arXiv:2403.04317 [cs.LG] https://arxiv.org/abs/2403.04317
+[209] Ekrem Talha Selamet and Borahan Tümer. 2022. Context Detection and Identification In Multi-Agent Reinforcement Learning With Non-Stationary
+Environment. In 2022 30th Signal Processing and Communications Applications Conference (SIU). 1–4. https://doi.org/10.1109/SIU55565.2022.9864802
+Manuscript submitted to ACM
+
+--- PAGE 36 ---
+36
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+[210] Zhaoxuan Tan, Qingkai Zeng, Yijun Tian, Zheyuan Liu, Bing Yin, and Meng Jiang. 2024. Democratizing Large Language Models via Personalized
+Parameter-Efficient Fine-tuning. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing, Yaser Al-Onaizan,
+Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 6476–6491. https://doi.org/10.18653/v1/
+2024.emnlp-main.372
+[211] Javier Caballero Testón and MariaD. R-Moreno. 2024. Multi-Agent Temporal Task Solving and Plan Optimization. In 34th International Conference
+on Automated Planning and Scheduling. https://openreview.net/forum?id=sPSw73rhQB
+[212] Jacob-Junqi Tian, Hao Yu, Yury Orlovskiy, Tyler Vergho, Mauricio Rivera, Mayank Goel, Zachary Yang, Jean-Francois Godbout, Reihaneh
+Rabbany, and Kellin Pelrine. 2024. Web Retrieval Agents for Evidence-Based Misinformation Detection.
+arXiv:2409.00009 [cs.IR] https:
+//arxiv.org/abs/2409.00009
+[213] Terry Tong, Qin Liu, Jiashu Xu, and Muhao Chen. 2024. Securing Multi-turn Conversational Language Models From Distributed Backdoor Attacks.
+In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association
+for Computational Linguistics, Miami, Florida, USA, 12833–12846. https://doi.org/10.18653/v1/2024.findings-emnlp.750
+[214] A. M. Turing. 1995. Computing machinery and intelligence. MIT Press, Cambridge, MA, USA, 11–35.
+[215] Szymon Tworkowski, Konrad Staniszewski, Mikołaj Pacek, Yuhuai Wu, Henryk Michalewski, and Piotr Miłoś. 2023. Focused Transformer:
+Contrastive Training for Context Scaling. arXiv:2307.03170 [cs.CL] https://arxiv.org/abs/2307.03170
+[216] Thao Nguyen Van, Nugroho Fredivianus, Huu Tam Tran, Kurt Geihs, and Thi Thanh Binh Huynh. 2018. Formal Verification of ALICA Multi-agent
+Plans Using Model Checking. In Proceedings of the 9th International Symposium on Information and Communication Technology (Danang City, Viet
+Nam) (SoICT ’18). Association for Computing Machinery, New York, NY, USA, 351–358. https://doi.org/10.1145/3287921.3287947
+[217] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, and Illia Polosukhin. 2017. Attention is
+all you need. In Proceedings of the 31st International Conference on Neural Information Processing Systems (Long Beach, California, USA) (NIPS’17).
+Curran Associates Inc., Red Hook, NY, USA, 6000–6010.
+[218] Oriol Vinyals and Quoc Le. 2015. A Neural Conversational Model. arXiv:1506.05869 [cs.CL] https://arxiv.org/abs/1506.05869
+[219] Evan Wang, Federico Cassano, Catherine Wu, Yunfeng Bai, Will Song, Vaskar Nath, Ziwen Han, Sean Hendryx, Summer Yue, and Hugh Zhang.
+2024. Planning In Natural Language Improves LLM Search For Code Generation. arXiv:2409.03733 [cs.LG] https://arxiv.org/abs/2409.03733
+[220] Haoxiang Wang, Wei Xiong, Tengyang Xie, Han Zhao, and Tong Zhang. 2024. Interpretable Preferences via Multi-Objective Reward Modeling and
+Mixture-of-Experts. In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen
+(Eds.). Association for Computational Linguistics, Miami, Florida, USA, 10582–10592. https://doi.org/10.18653/v1/2024.findings-emnlp.620
+[221] Jian Wang, Junhao Liu, Wei Bi, Xiaojiang Liu, Kejing He, Ruifeng Xu, and Min Yang. 2020. Dual Dynamic Memory Network for End-to-End Multi-turn
+Task-oriented Dialog Systems. In International Conference on Computational Linguistics. https://api.semanticscholar.org/CorpusID:227230549
+[222] Lei Wang, Chen Ma, Xueyang Feng, Zeyu Zhang, Hao Yang, Jingsen Zhang, Zhiyuan Chen, Jiakai Tang, Xu Chen, Yankai Lin, Wayne Xin Zhao,
+Zhewei Wei, and Jirong Wen. 2024. A survey on large language model based autonomous agents. Frontiers of Computer Science 18, 6 (March 2024).
+https://doi.org/10.1007/s11704-024-40231-1
+[223] Lei Wang, Wanyu Xu, Yihuai Lan, Zhiqiang Hu, Yunshi Lan, Roy Ka-Wei Lee, and Ee-Peng Lim. 2023. Plan-and-Solve Prompting: Improving
+Zero-Shot Chain-of-Thought Reasoning by Large Language Models. arXiv:2305.04091 [cs.CL] https://arxiv.org/abs/2305.04091
+[224] Lei Wang, Jingsen Zhang, Hao Yang, Zhiyuan Chen, Jiakai Tang, Zeyu Zhang, Xu Chen, Yankai Lin, Ruihua Song, Wayne Xin Zhao, Jun Xu,
+Zhicheng Dou, Jun Wang, and Ji-Rong Wen. 2024. User Behavior Simulation with Large Language Model based Agents. arXiv:2306.02552 [cs.IR]
+https://arxiv.org/abs/2306.02552
+[225] Pei Wang, Yanan Wu, Zekun Wang, Jiaheng Liu, Xiaoshuai Song, Zhongyuan Peng, Ken Deng, Chenchen Zhang, Jiakai Wang, Junran Peng, Ge
+Zhang, Hangyu Guo, Zhaoxiang Zhang, Wenbo Su, and Bo Zheng. 2024. MTU-Bench: A Multi-granularity Tool-Use Benchmark for Large Language
+Models. arXiv:2410.11710 [cs.CL] https://arxiv.org/abs/2410.11710
+[226] Xingyao Wang, Zihan Wang, Jiateng Liu, Yangyi Chen, Lifan Yuan, Hao Peng, and Heng Ji. 2024. MINT: Evaluating LLMs in Multi-turn Interaction
+with Tools and Language Feedback. arXiv:2309.10691 [cs.CL] https://arxiv.org/abs/2309.10691
+[227] Yancheng Wang, Ziyan Jiang, Zheng Chen, Fan Yang, Yingxue Zhou, Eunah Cho, Xing Fan, Yanbin Lu, Xiaojiang Huang, and Yingzhen Yang.
+2024. RecMind: Large Language Model Powered Agent For Recommendation. In Findings of the Association for Computational Linguistics:
+NAACL 2024, Kevin Duh, Helena Gomez, and Steven Bethard (Eds.). Association for Computational Linguistics, Mexico City, Mexico, 4351–4364.
+https://doi.org/10.18653/v1/2024.findings-naacl.271
+[228] Yuxia Wang, Revanth Gangi Reddy, Zain Muhammad Mujahid, Arnav Arora, Aleksandr Rubashevskii, Jiahui Geng, Osama Mohammed Afzal,
+Liangming Pan, Nadav Borenstein, Aditya Pillai, Isabelle Augenstein, Iryna Gurevych, and Preslav Nakov. 2024. Factcheck-Bench: Fine-Grained
+Evaluation Benchmark for Automatic Fact-checkers. arXiv:2311.09000 [cs.CL] https://arxiv.org/abs/2311.09000
+[229] Yaoxiang Wang, Zhiyong Wu, Junfeng Yao, and Jinsong Su. 2024. TDAG: A Multi-Agent Framework based on Dynamic Task Decomposition and
+Agent Generation. arXiv:2402.10178 [cs.CL] https://arxiv.org/abs/2402.10178
+[230] Zihao Wang, Eugene Agichtein, and Jinho Choi. 2023. FCC: Fusing Conversation History and Candidate Provenance for Contextual Response
+Ranking in Dialogue Systems. arXiv:2304.00180 [cs.CL] https://arxiv.org/abs/2304.00180
+[231] Zhi Wang, Li Zhang, Wenhao Wu, Yuanheng Zhu, Dongbin Zhao, and Chunlin Chen. 2024. Meta-DT: Offline Meta-RL as Conditional Sequence
+Modeling with World Model Disentanglement. arXiv:2410.11448 [cs.LG] https://arxiv.org/abs/2410.11448
+Manuscript submitted to ACM
+
+--- PAGE 37 ---
+Evaluating LLM-based Agents for Multi-Turn Conversations: A Survey
+37
+[232] Joseph Weizenbaum. 1966. ELIZA—a computer program for the study of natural language communication between man and machine. Commun.
+ACM 9, 1 (Jan. 1966), 36–45. https://doi.org/10.1145/365153.365168
+[233] Shiwei Wu, Chen Zhang, Yan Gao, Qimeng Wang, Tong Xu, Yao Hu, and Enhong Chen. 2024. Benchmarking Large Language Models for
+Conversational Question Answering in Multi-instructional Documents. arXiv:2410.00526 [cs.CL] https://arxiv.org/abs/2410.00526
+[234] Yike Wu, Jiatao Zhang, Nan Hu, LanLing Tang, Guilin Qi, Jun Shao, Jie Ren, and Wei Song. 2024. MLDT: Multi-Level Decomposition for Complex
+Long-Horizon Robotic Task Planning with Open-Source Large Language Model. arXiv:2403.18760 [cs.RO] https://arxiv.org/abs/2403.18760
+[235] Yuan Xi. 2024. Research and Application of Large Model-Based Intelligent Customer Service System. International Journal of Emerging Technologies
+and Advanced Applications (2024). https://api.semanticscholar.org/CorpusID:269366511
+[236] Hengjia Xiao and Peng Wang. 2024. LLM A*: Human in the Loop Large Language Models Enabled A* Search for Robotics. arXiv:2312.01797 [cs.RO]
+https://arxiv.org/abs/2312.01797
+[237] Ruixuan Xiao, Wentao Ma, Ke Wang, Yuchuan Wu, Junbo Zhao, Haobo Wang, Fei Huang, and Yongbin Li. 2024. FlowBench: Revisiting and
+Benchmarking Workflow-Guided Planning for LLM-based Agents. In Findings of the Association for Computational Linguistics: EMNLP 2024,
+Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 10883–10900.
+https://doi.org/10.18653/v1/2024.findings-emnlp.638
+[238] Yujie Xing and Jon Atle Gulla. 2022. Evaluating and Improving Context Attention Distribution on Multi-Turn Response Generation using
+Self-Contained Distractions. arXiv:2211.04943 [cs.CL] https://arxiv.org/abs/2211.04943
+[239] Guangxuan Xu, Ruibo Liu, Fabrice Harel-Canada, Nischal Reddy Chandra, and Nanyun Peng. 2022. EnDex: Evaluation of Dialogue Engagingness at
+Scale. In Findings of the Association for Computational Linguistics: EMNLP 2022, Yoav Goldberg, Zornitsa Kozareva, and Yue Zhang (Eds.). Association
+for Computational Linguistics, Abu Dhabi, United Arab Emirates, 4884–4893. https://doi.org/10.18653/v1/2022.findings-emnlp.359
+[240] Jing Xu, Arthur Szlam, and Jason Weston. 2022. Beyond Goldfish Memory: Long-Term Open-Domain Conversation. In Proceedings of the 60th
+Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), Smaranda Muresan, Preslav Nakov, and Aline Villavicencio
+(Eds.). Association for Computational Linguistics, Dublin, Ireland, 5180–5197. https://doi.org/10.18653/v1/2022.acl-long.356
+[241] Qiantong Xu, Fenglu Hong, Bo Li, Changran Hu, Zhengyu Chen, and Jian Zhang. 2023. On the Tool Manipulation Capability of Open-source Large
+Language Models. arXiv:2305.16504 [cs.CL] https://arxiv.org/abs/2305.16504
+[242] Sargam Yadav and Abhishek Kaushik. 2022. Do You Ever Get Off Track in a Conversation? The Conversational System’s Anatomy and Evaluation
+Metrics. Knowledge 2, 1 (2022), 55–87. https://doi.org/10.3390/knowledge2010004
+[243] Yunyi Yang, Yunhao Li, and Xiaojun Quan. 2021.
+UBAR: Towards Fully End-to-End Task-Oriented Dialog Systems with GPT-2.
+arXiv:2012.03539 [cs.CL] https://arxiv.org/abs/2012.03539
+[244] Shunyu Yao, Dian Yu, Jeffrey Zhao, Izhak Shafran, Thomas L. Griffiths, Yuan Cao, and Karthik Narasimhan. 2023. Tree of Thoughts: Deliberate
+Problem Solving with Large Language Models. arXiv:2305.10601 [cs.CL] https://arxiv.org/abs/2305.10601
+[245] Shunyu Yao, Dian Yu, Jeffrey Zhao, Izhak Shafran, Thomas L. Griffiths, Yuan Cao, and Karthik R Narasimhan. 2023. Tree of Thoughts: Deliberate
+Problem Solving with Large Language Models. In Thirty-seventh Conference on Neural Information Processing Systems. https://openreview.net/
+forum?id=5Xc1ecxO1h
+[246] Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, and Yuan Cao. 2022. ReAct: Synergizing Reasoning and Acting in
+Language Models. arXiv:2210.03629 [cs.CL]
+[247] Zihao Yi, Jiarui Ouyang, Yuwen Liu, Tianhao Liao, Zhe Xu, and Ying Shen. 2024. A Survey on Recent Advances in LLM-Based Multi-turn Dialogue
+Systems. arXiv:2402.18013 [cs.CL] https://arxiv.org/abs/2402.18013
+[248] Erxin Yu, Jing Li, Ming Liao, Siqi Wang, Zuchen Gao, Fei Mi, and Lanqing Hong. 2024. CoSafe: Evaluating Large Language Model Safety in
+Multi-Turn Dialogue Coreference. arXiv:2406.17626 [cs.CL] https://arxiv.org/abs/2406.17626
+[249] Li Zeng, Yingyu Shan, Zeming Liu, Jiashu Yao, and Yuhang Guo. 2024. FAME: Towards Factual Multi-Task Model Editing. In Proceedings of the 2024
+Conference on Empirical Methods in Natural Language Processing, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for
+Computational Linguistics, Miami, Florida, USA, 15992–16011. https://doi.org/10.18653/v1/2024.emnlp-main.894
+[250] Chen Zhang, Xinyi Dai, Yaxiong Wu, Qu Yang, Yasheng Wang, Ruiming Tang, and Yong Liu. 2025. A Survey on Multi-Turn Interaction Capabilities
+of Large Language Models. CoRR abs/2501.09959 (2025). https://doi.org/10.48550/ARXIV.2501.09959 arXiv:2501.09959
+[251] Chen Zhang, Luis Fernando D’Haro, Yiming Chen, Malu Zhang, and Haizhou Li. 2024. A Comprehensive Analysis of the Effectiveness of Large
+Language Models as Automatic Dialogue Evaluators. arXiv:2312.15407 [cs.CL] https://arxiv.org/abs/2312.15407
+[252] Chen Zhang, Hao Wang, Feijun Jiang, and Hongzhi Yin. 2021. Adapting to Context-Aware Knowledge in Natural Conversation for Multi-Turn
+Response Selection. In Proceedings of the Web Conference 2021 (Ljubljana, Slovenia) (WWW ’21). Association for Computing Machinery, New York,
+NY, USA, 1990–2001. https://doi.org/10.1145/3442381.3449902
+[253] Guodong Zhang, Li Mao, and Jun Sun. 2020. Last Utterance-Context Attention Model for Multi-Turn Response Generation. In 2020 19th
+International Symposium on Distributed Computing and Applications for Business Engineering and Science (DCABES). 190–193. https://doi.org/10.
+1109/DCABES50732.2020.00057
+[254] Kai Zhang, Lizhi Qing, Yangyang Kang, and Xiaozhong Liu. 2024. Personalized LLM Response Generation with Parameterized Memory Injection.
+arXiv:2404.03565 [cs.CL] https://arxiv.org/abs/2404.03565
+[255] Rongjunchen Zhang, Tingmin Wu, Sheng Wen, Surya Nepal, Cecile Paris, and Yang Xiang. 2023. SAM: Multi-turn Response Selection Based on
+Semantic Awareness Matching. ACM Trans. Internet Technol. 23, 1, Article 3 (March 2023), 18 pages. https://doi.org/10.1145/3545570
+Manuscript submitted to ACM
+
+--- PAGE 38 ---
+38
+Shengyue Guan, Jindong Wang, Jiang Bian, Bin Zhu, Jian-guang Lou, and Haoyi Xiong
+[256] Saizheng Zhang, Emily Dinan, Jack Urbanek, Arthur Szlam, Douwe Kiela, and Jason Weston. 2018. Personalizing Dialogue Agents: I have a dog, do
+you have pets too? arXiv:1801.07243 [cs.AI] https://arxiv.org/abs/1801.07243
+[257] Shaoqing Zhang, Zhuosheng Zhang, Kehai Chen, Xinbei Ma, Muyun Yang, Tiejun Zhao, and Min Zhang. 2024. Dynamic Planning for LLM-based
+Graphical User Interface Automation. In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal,
+and Yun-Nung Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 1304–1320. https://doi.org/10.18653/v1/2024.findings-
+emnlp.70
+[258] Tianyi Zhang, Varsha Kishore, Felix Wu, Kilian Q. Weinberger, and Yoav Artzi. 2020. BERTScore: Evaluating Text Generation with BERT.
+arXiv:1904.09675 [cs.CL] https://arxiv.org/abs/1904.09675
+[259] Tong Zhang, Yong Liu, Boyang Li, Zhiwei Zeng, Pengwei Wang, Yuan You, Chunyan Miao, and Lizhen Cui. 2022. History-Aware Hierarchical
+Transformer for Multi-session Open-domain Dialogue System. In Findings of the Association for Computational Linguistics: EMNLP 2022, Yoav
+Goldberg, Zornitsa Kozareva, and Yue Zhang (Eds.). Association for Computational Linguistics, Abu Dhabi, United Arab Emirates, 3395–3407.
+https://doi.org/10.18653/v1/2022.findings-emnlp.247
+[260] Tong Zhang, Yong Liu, Boyang Li, Zhiwei Zeng, Pengwei Wang, Yuan You, Chunyan Miao, and Lizhen Cui. 2023. History-Aware Hierarchical
+Transformer for Multi-session Open-domain Dialogue System. arXiv:2302.00907 [cs.CL] https://arxiv.org/abs/2302.00907
+[261] XiuYu Zhang and Zening Luo. 2024. Advancing Conversational Psychotherapy: Integrating Privacy, Dual-Memory, and Domain Expertise with
+Large Language Models. arXiv:2412.02987 [cs.CL] https://arxiv.org/abs/2412.02987
+[262] Xiaopan Zhang, Hao Qin, Fuquan Wang, Yue Dong, and Jiachen Li. 2024. LaMMA-P: Generalizable Multi-Agent Long-Horizon Task Allocation and
+Planning with LM-Driven PDDL Planner. arXiv:2409.20560 [cs.RO] https://arxiv.org/abs/2409.20560
+[263] Yuxiang Zhang, Jing Chen, Junjie Wang, Yaxin Liu, Cheng Yang, Chufan Shi, Xinyu Zhu, Zihao Lin, Hanwen Wan, Yujiu Yang, Tetsuya Sakai, Tian
+Feng, and Hayato Yamana. 2024. ToolBeHonest: A Multi-level Hallucination Diagnostic Benchmark for Tool-Augmented Large Language Models.
+arXiv:2406.20015 [cs.CL] https://arxiv.org/abs/2406.20015
+[264] Yizhe Zhang, Jiarui Lu, and Navdeep Jaitly. 2024.
+Probing the Multi-turn Planning Capabilities of LLMs via 20 Question Games.
+arXiv:2310.01468 [cs.CL] https://arxiv.org/abs/2310.01468
+[265] Zeyu Zhang, Xiaohe Bo, Chen Ma, Rui Li, Xu Chen, Quanyu Dai, Jieming Zhu, Zhenhua Dong, and Ji-Rong Wen. 2024. A Survey on the Memory
+Mechanism of Large Language Model based Agents. arXiv:2404.13501 [cs.AI] https://arxiv.org/abs/2404.13501
+[266] Zeyu Zhang, Quanyu Dai, Luyu Chen, Zeren Jiang, Rui Li, Jieming Zhu, Xu Chen, Yi Xie, Zhenhua Dong, and Ji-Rong Wen. 2024. MemSim: A
+Bayesian Simulator for Evaluating Memory of LLM-based Personal Assistants. arXiv:2409.20163 [cs.AI] https://arxiv.org/abs/2409.20163
+[267] Zhuo Zhang, Danyang Zheng, and Ping Gong. 2021. Multi-Turn Response Selection in Retrieval Based Chatbots with Hierarchical Residual
+Matching Network. Journal of Physics: Conference Series 1757, 1 (jan 2021), 012023. https://doi.org/10.1088/1742-6596/1757/1/012023
+[268] Xin Zhao, Naoki Yoshinaga, and Daisuke Oba. 2024. What Matters in Memorizing and Recalling Facts? Multifaceted Benchmarks for Knowledge
+Probing in Language Models. In Findings of the Association for Computational Linguistics: EMNLP 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung
+Chen (Eds.). Association for Computational Linguistics, Miami, Florida, USA, 13186–13214. https://doi.org/10.18653/v1/2024.findings-emnlp.771
+[269] Zirui Zhao, Wee Sun Lee, and David Hsu. 2023.
+Large Language Models as Commonsense Knowledge for Large-Scale Task Planning.
+arXiv:2305.14078 [cs.RO] https://arxiv.org/abs/2305.14078
+[270] Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Tianle Li, Siyuan Zhuang, Zhanghao Wu, Yonghao Zhuang, Zhuohan Li, Zi Lin, Eric P. Xing, Joseph E.
+Gonzalez, Ion Stoica, and Hao Zhang. 2024. LMSYS-Chat-1M: A Large-Scale Real-World LLM Conversation Dataset. arXiv:2309.11998 [cs.CL]
+https://arxiv.org/abs/2309.11998
+[271] Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan Zhuang, Zhanghao Wu, Yonghao Zhuang, Zi Lin, Zhuohan Li, Dacheng Li, Eric P. Xing,
+Haotong Zhang, Joseph E. Gonzalez, and Ion Stoica. 2023. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. ArXiv abs/2306.05685
+(2023). https://api.semanticscholar.org/CorpusID:259129398
+[272] Xin Zheng, Jie Lou, Boxi Cao, Xueru Wen, Yuqiu Ji, Hongyu Lin, Yaojie Lu, Xianpei Han, Debing Zhang, and Le Sun. 2024. Critic-CoT: Boosting the
+reasoning abilities of large language model via Chain-of-thoughts Critic. arXiv:2408.16326 [cs.CL] https://arxiv.org/abs/2408.16326
+[273] Wanjun Zhong, Lianghong Guo, Qiqi Gao, He Ye, and Yanlin Wang. 2023. MemoryBank: Enhancing Large Language Models with Long-Term
+Memory. arXiv:2305.10250 [cs.CL] https://arxiv.org/abs/2305.10250
+[274] Junkai Zhou, Liang Pang, Huawei Shen, and Xueqi Cheng. 2023. SimOAP: Improve Coherence and Consistency in Persona-based Dialogue
+Generation via Over-sampling and Post-evaluation. In Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics
+(Volume 1: Long Papers), Anna Rogers, Jordan Boyd-Graber, and Naoaki Okazaki (Eds.). Association for Computational Linguistics, Toronto, Canada,
+9945–9959. https://doi.org/10.18653/v1/2023.acl-long.553
+[275] Yuchen Zhuang, Yue Yu, Kuan Wang, Haotian Sun, and Chao Zhang. 2023. ToolQA: A Dataset for LLM Question Answering with External Tools.
+arXiv:2306.13304 [cs.CL] https://arxiv.org/abs/2306.13304
+[276] Mingchen Zhuge, Changsheng Zhao, Dylan Ashley, Wenyi Wang, Dmitrii Khizbullin, Yunyang Xiong, Zechun Liu, Ernie Chang, Raghuraman
+Krishnamoorthi, Yuandong Tian, Yangyang Shi, Vikas Chandra, and Jürgen Schmidhuber. 2024. Agent-as-a-Judge: Evaluate Agents with Agents.
+arXiv:2410.10934 [cs.AI] https://arxiv.org/abs/2410.10934
+Manuscript submitted to ACM

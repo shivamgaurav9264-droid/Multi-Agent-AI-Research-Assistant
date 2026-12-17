@@ -1,0 +1,400 @@
+[
+    {
+        "question": "How can RAG reduce hallucinations in large language models?",
+        "relevant_paper_ids": [
+            "2506.09886v2",
+            "2401.15391v1"
+        ]
+    },
+    {
+        "question": "How can retrieval systems answer multi-hop research questions?",
+        "relevant_paper_ids": [
+            "2401.15391v1"
+        ]
+    },
+    {
+        "question": "How can evidence-grounded generation improve factual accuracy?",
+        "relevant_paper_ids": [
+            "2506.09886v2"
+        ]
+    },
+    {
+        "question": "What are the limitations of retrieval augmented generation?",
+        "relevant_paper_ids": [
+            "2506.09886v2",
+            "2401.15391v1"
+        ]
+    },
+    {
+        "question": "How does the proposed methodology decide when to activate or deactivate agents representing different parts of the same phenomenon in a dynamic multi‑level simulation?",
+        "relevant_paper_ids": [
+            "1311.5108v1"
+        ]
+    },
+    {
+        "question": "What strategies can be used to dynamically switch to the lightest representation of a complex system during simulation while preserving all necessary information?",
+        "relevant_paper_ids": [
+            "1311.5108v1"
+        ]
+    },
+    {
+        "question": "What are the nine dimensions proposed for analyzing communication in multi‑agent deep reinforcement learning?",
+        "relevant_paper_ids": [
+            "2203.08975v2"
+        ]
+    },
+    {
+        "question": "How can we systematically classify and compare communication strategies in multi‑agent deep reinforcement learning to guide future system design?",
+        "relevant_paper_ids": [
+            "2203.08975v2"
+        ]
+    },
+    {
+        "question": "How does the two-stage fine-tuning process improve the performance of small LLMs in tool-use tasks compared to single-stage fine-tuning?",
+        "relevant_paper_ids": [
+            "2401.07324v3"
+        ]
+    },
+    {
+        "question": "What architectural strategy can be employed to enable small language models to effectively plan, invoke external tools, and summarize results in a self-directed task execution setting?",
+        "relevant_paper_ids": [
+            "2401.07324v3"
+        ]
+    },
+    {
+        "question": "How does the synchronous evolution of queries and diverse knowledge bases in EVOR improve execution accuracy over static knowledge base approaches in retrieval-augmented code generation?",
+        "relevant_paper_ids": [
+            "2402.12317v2"
+        ]
+    },
+    {
+        "question": "What strategies can be employed to adapt large language models to domains with insufficient knowledge, such as frequently updated libraries or long-tail programming languages, in code generation tasks?",
+        "relevant_paper_ids": [
+            "2402.12317v2"
+        ]
+    },
+    {
+        "question": "How can a regularization‑guided module that combines syntactic constraints with retrieval‑augmented generation be employed to decompose complex medical queries into structured representations for fine‑grained information fusion?",
+        "relevant_paper_ids": [
+            "2410.12532v3"
+        ]
+    },
+    {
+        "question": "What strategies can be used to mitigate hallucinations and performance bottlenecks in large language model systems that handle multi‑intent medical dialogues?",
+        "relevant_paper_ids": [
+            "2410.12532v3"
+        ]
+    },
+    {
+        "question": "Which NLP technique achieved the highest ROUGE-1 score for automated literature review generation on the SciTLDR dataset?",
+        "relevant_paper_ids": [
+            "2411.18583v1"
+        ]
+    },
+    {
+        "question": "How can we automate the generation of literature reviews from PDF files to address the increasing volume of research articles?",
+        "relevant_paper_ids": [
+            "2411.18583v1"
+        ]
+    },
+    {
+        "question": "What evaluation dimensions should be considered when assessing LLM-based agents in multi-turn conversations?",
+        "relevant_paper_ids": [
+            "2503.22458v3"
+        ]
+    },
+    {
+        "question": "How can researchers design a comprehensive evaluation framework that balances task completion, response quality, user experience, memory retention, and tool integration for LLM-based conversational agents?",
+        "relevant_paper_ids": [
+            "2503.22458v3"
+        ]
+    },
+    {
+        "question": "How does AR-RAG perform context-aware retrievals during image generation, and what mechanisms does it use to merge retrieved patch distributions with model predictions?",
+        "relevant_paper_ids": [
+            "2506.06962v3"
+        ]
+    },
+    {
+        "question": "What strategies can be employed to reduce over-copying and stylistic bias in autoregressive image generation models?",
+        "relevant_paper_ids": [
+            "2506.06962v3"
+        ]
+    },
+    {
+        "question": "How does the MusT-RAG framework integrate retrieval-augmented generation during both inference and fine‑tuning to enhance music‑specific question answering?",
+        "relevant_paper_ids": [
+            "2507.23334v2"
+        ]
+    },
+    {
+        "question": "What strategies can be employed to adapt a general‑purpose large language model so that it effectively answers music‑related text questions?",
+        "relevant_paper_ids": [
+            "2507.23334v2"
+        ]
+    },
+    {
+        "question": "How does the multi-agent context engineering workflow improve single-shot success rates for complex multi-file code generation compared to baseline single-agent approaches?",
+        "relevant_paper_ids": [
+            "2508.08322v1"
+        ]
+    },
+    {
+        "question": "What strategies can be used to manage context limitations and knowledge gaps when deploying LLM-based coding assistants for large-scale software projects?",
+        "relevant_paper_ids": [
+            "2508.08322v1"
+        ]
+    },
+    {
+        "question": "How does the multi-stage fact verification-reflection-citation integration mechanism in VeriFact-CoT improve the factual accuracy of LLM-generated content compared to standard CoT and CoT+RAG?",
+        "relevant_paper_ids": [
+            "2509.05741v1"
+        ]
+    },
+    {
+        "question": "What approach can be used to reduce hallucinations and provide credible citations in LLM outputs for high-fidelity applications such as scientific research or legal consultation?",
+        "relevant_paper_ids": [
+            "2509.05741v1"
+        ]
+    },
+    {
+        "question": "How does the AOAD-MAT model integrate the sequence of agent action decisions into its Transformer-based actor-critic architecture?",
+        "relevant_paper_ids": [
+            "2510.13343v1"
+        ]
+    },
+    {
+        "question": "What approach can be used to dynamically adjust the order of agent actions to improve coordination and performance in multi-agent reinforcement learning tasks?",
+        "relevant_paper_ids": [
+            "2510.13343v1"
+        ]
+    },
+    {
+        "question": "How does the Structured Evidence Assessment (SEA) module identify and quantify evidence gaps during iterative refinement in a retrieval-augmented generation system?",
+        "relevant_paper_ids": [
+            "2510.22344v1"
+        ]
+    },
+    {
+        "question": "What approach can be used to reduce hallucination and improve accuracy in multi-hop question answering with large language models?",
+        "relevant_paper_ids": [
+            "2510.22344v1"
+        ]
+    },
+    {
+        "question": "How does the agentic RAG architecture improve retrieval precision and relevance in fintech compared to a standard RAG baseline?",
+        "relevant_paper_ids": [
+            "2510.25518v1"
+        ]
+    },
+    {
+        "question": "What techniques can be used to effectively handle domain-specific acronyms and dense terminology in retrieval-augmented generation systems for complex, enterprise knowledge bases?",
+        "relevant_paper_ids": [
+            "2510.25518v1"
+        ]
+    },
+    {
+        "question": "Which multi-agent strategy within the MASTER framework achieves the highest reduction in atomistic simulations for CO adsorption on Cu-surface transition metal adatoms?",
+        "relevant_paper_ids": [
+            "2512.13930v1"
+        ]
+    },
+    {
+        "question": "How can large language models be employed to autonomously design, execute, and interpret atomistic simulations to accelerate functional materials discovery?",
+        "relevant_paper_ids": [
+            "2512.13930v1"
+        ]
+    },
+    {
+        "question": "Which quantitative assessment framework does the review propose for evaluating trust dimensions in Retrieval-Augmented Generation systems?",
+        "relevant_paper_ids": [
+            "2601.05264v1"
+        ]
+    },
+    {
+        "question": "What design principles should be followed to build a resilient, secure, and domain-adaptable Retrieval-Augmented Generation pipeline that addresses hallucination, bias, and data poisoning?",
+        "relevant_paper_ids": [
+            "2601.05264v1"
+        ]
+    },
+    {
+        "question": "How does the agentic RAG framework reduce hallucinations and improve correctness in Arabic Islamic question answering compared to standard RAG?",
+        "relevant_paper_ids": [
+            "2601.07528v2"
+        ]
+    },
+    {
+        "question": "What strategies can be employed to ensure large language models provide faithful and evidence‑grounded answers in religious contexts?",
+        "relevant_paper_ids": [
+            "2601.07528v2"
+        ]
+    },
+    {
+        "question": "How can a layered isolation architecture enforce authorization-aware retrieval in a multitenant RAG system without incurring significant latency overhead?",
+        "relevant_paper_ids": [
+            "2605.05287v1"
+        ]
+    },
+    {
+        "question": "What strategies can enterprise AI deployments use to prevent cross-tenant data leakage when employing retrieval-augmented generation and agentic tools?",
+        "relevant_paper_ids": [
+            "2605.05287v1"
+        ]
+    },
+    {
+        "question": "What is the impact of using fixed hybrid retrieval via reciprocal rank fusion versus rule-based adaptive routing on the performance of a local 7B agentic RAG system for multi‑hop question answering?",
+        "relevant_paper_ids": [
+            "2606.21553v1"
+        ]
+    },
+    {
+        "question": "How can a resource‑constrained agentic RAG system be designed to achieve high accuracy on multi‑hop QA without relying on adaptive retrieval routing or deep retrieval loops?",
+        "relevant_paper_ids": [
+            "2606.21553v1"
+        ]
+    },
+    {
+        "question": "What deterministic rule-based evaluator does TREK use to score multi-constraint travel planning tasks, and how does it ensure plans are executable, budget-valid, and free of hallucinations?",
+        "relevant_paper_ids": [
+            "2607.26977v2"
+        ]
+    },
+    {
+        "question": "How can we design a benchmark that evaluates LLM agents on producing fully feasible itineraries that satisfy implicit traveler needs and multiple constraints such as existence, bookability, physical traversability, and budget?",
+        "relevant_paper_ids": [
+            "2607.26977v2"
+        ]
+    },
+    {
+        "question": "How does applying conformal claim filtering with varying confidence thresholds affect the trade‑off between factual support and answer coverage in agentic retrieval‑augmented generation models?",
+        "relevant_paper_ids": [
+            "2610.34872v2"
+        ]
+    },
+    {
+        "question": "What strategies can be used to improve the factual reliability of responses generated by language models that iteratively decide whether to retrieve more evidence?",
+        "relevant_paper_ids": [
+            "2610.34872v2"
+        ]
+    },
+    {
+        "question": "How can a reference‑free framework assess the faithfulness, answer relevance, and context relevance of a Retrieval Augmented Generation pipeline without relying on human annotations?",
+        "relevant_paper_ids": [
+            "2309.15217v2"
+        ]
+    },
+    {
+        "question": "What automated metrics can be used to evaluate the retrieval component’s ability to identify relevant and focused context passages and the LLM’s capacity to exploit them in a faithful manner?",
+        "relevant_paper_ids": [
+            "2309.15217v2"
+        ]
+    },
+    {
+        "question": "How can a membership inference attack be performed on a Retrieval-Augmented Generation system using only natural-text queries that are answerable solely when a target document is present in the datastore?",
+        "relevant_paper_ids": [
+            "2502.00306v2"
+        ]
+    },
+    {
+        "question": "What strategies can be employed to detect and mitigate stealthy membership inference attacks that exploit retrieved documents in RAG systems while keeping query rewriting techniques ineffective?",
+        "relevant_paper_ids": [
+            "2502.00306v2"
+        ]
+    },
+    {
+        "question": "How can a large language model dynamically adjust its support based on real‑time user cognitive states and task context to reduce cognitive overload during multi‑modal information processing?",
+        "relevant_paper_ids": [
+            "2504.13684v1"
+        ]
+    },
+    {
+        "question": "What design principles enable an AI augmentation system to transition smoothly between providing immediate cognitive assistance and organizing knowledge for post‑experience review in complex, real‑world settings?",
+        "relevant_paper_ids": [
+            "2504.13684v1"
+        ]
+    },
+    {
+        "question": "How can an AI system be designed to improve the quality of a user's final output when the user demonstrates critical thinking skills?",
+        "relevant_paper_ids": [
+            "2504.14689v1"
+        ]
+    },
+    {
+        "question": "What design strategies enable an AI system to enhance a user's independent critical thinking activity after interacting with the system?",
+        "relevant_paper_ids": [
+            "2504.14689v1"
+        ]
+    },
+    {
+        "question": "How can an AI system dynamically adjust the type, timing, and scale of interventions to maintain or restore a user's cognitive flow during complex reasoning tasks?",
+        "relevant_paper_ids": [
+            "2504.16021v1"
+        ]
+    },
+    {
+        "question": "What design principles should guide the development of context-aware cognitive augmentation frameworks to ensure that AI interventions enhance deep engagement without disrupting users' intrinsic motivation?",
+        "relevant_paper_ids": [
+            "2504.16021v1"
+        ]
+    },
+    {
+        "question": "How can a wearable device use vibrotactile feedback to discreetly alert users about potentially false statements in real time?",
+        "relevant_paper_ids": [
+            "2504.17204v1"
+        ]
+    },
+    {
+        "question": "What design strategies enable a voice‑based, interactive learning companion to proactively detect misinformation while minimizing user cognitive load?",
+        "relevant_paper_ids": [
+            "2504.17204v1"
+        ]
+    },
+    {
+        "question": "How can a Retrieval-Augmented Generation system be designed to ensure that the knowledge it retrieves and uses is valid at the specific timestamp relevant to a legal dispute?",
+        "relevant_paper_ids": [
+            "2511.22858v1"
+        ]
+    },
+    {
+        "question": "What architectural and procedural measures are necessary for a RAG-based language model to attribute its generated responses accurately to source documents while complying with legal norms in litigation?",
+        "relevant_paper_ids": [
+            "2511.22858v1"
+        ]
+    },
+    {
+        "question": "How can training‑free, model‑aware pooling reduce the number of stored vectors per page while preserving retrieval accuracy for multi‑vector visual retrievers?",
+        "relevant_paper_ids": [
+            "2602.12510v1"
+        ]
+    },
+    {
+        "question": "What multi‑stage retrieval strategy can be employed to achieve a quadratic reduction in vector‑to‑vector comparisons without requiring post‑training or distillation, and how does it affect throughput and recall at common cutoffs?",
+        "relevant_paper_ids": [
+            "2602.12510v1"
+        ]
+    },
+    {
+        "question": "How does a probabilistic financial verifier like Jev differentiate between correct and incorrect role citations when numerical values are identical across financial statements?",
+        "relevant_paper_ids": [
+            "2610.08675v2"
+        ]
+    },
+    {
+        "question": "What methods can improve the detection of role-recognition errors in LLM-generated financial calculations while maintaining high acceptance of valid citations?",
+        "relevant_paper_ids": [
+            "2610.08675v2"
+        ]
+    },
+    {
+        "question": "How does using extracted claims as input affect the performance of a stronger versus a weaker language model generator in long-form answer generation?",
+        "relevant_paper_ids": [
+            "2612.12984v1"
+        ]
+    },
+    {
+        "question": "What is an effective strategy for selecting between document-based and claim-based inputs to maximize answer quality when using different generation models?",
+        "relevant_paper_ids": [
+            "2612.12984v1"
+        ]
+    }
+]

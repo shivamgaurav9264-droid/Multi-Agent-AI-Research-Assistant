@@ -1,0 +1,1167 @@
+
+--- PAGE 1 ---
+Same-Number Citation Swaps: Stress-Testing Jev as
+a Financial Evidence Judge
+Chuhong Xu
+Sofia University
+chuhong.xu@sofia.edu
+Bo Su
+Indiana University
+subo@iu.edu
+Ziyao Chen
+University of California, San Diego
+cziyao@ucsd.edu
+Ruiyang Xu
+Northeastern University
+xu.r@northeastern.edu
+Shimeng Dai
+Michigan State University
+daishime@msu.edu
+Xinyu Qiu
+Northeastern University
+qiu.xiny@northeastern.edu
+Abstract—Financial reports repeat values across periods, met-
+rics and accounting lines, allowing an LLM-generated calculation
+to be numerically correct while citing the wrong financial role.
+We evaluate what probabilistic evidence verification adds beyond
+number matching using Jev as a source-support verifier for GPT-
+4.1-mini calculation traces. A signed-number-at-pointer baseline
+explains most recovery over exact quotation checks. To isolate
+the remaining role-recognition problem, we hold operands and
+arithmetic fixed, move citations between same-number cells, and
+retain controls that express equivalent facts. These contrasts
+reveal both wrong-role citations that pass and valid alternative
+citations that are withheld. Explicit column labels improve
+selected wrong-role decisions while also lowering support for
+some equivalent evidence. A constructed follow-up on 36 new
+source pages, labeled by a non-author reviewer, extends this
+evaluation and exposes the same tradeoff between detecting
+role errors and retaining valid citations. The contribution is a
+controlled evaluation that identifies what a probabilistic financial
+verifier distinguishes when numerical matching is held fixed. For
+LLM-based financial assistants, it makes numerical correctness,
+cited-role support and acceptance outcomes separately assessable.
+Index Terms—counterfactual citation perturbation, evidence
+attribution verification, financial document question answering,
+Jev, LLM-as-a-judge, probabilistic source verification, selective
+acceptance and abstention, tabular numerical reasoning, typed
+decision models
+I. INTRODUCTION
+An LLM-based financial research assistant produces a nu-
+merical calculation and citations for its operands. Verifying the
+output requires checking both the calculation and the cited
+cells’ period, metric and accounting role. In our GPT-4.1-
+mini records, 27 of 192 traces have executed outputs that
+match the answer key yet cite unsupported roles. A literal
+quotation check already catches all 27, making it essential to
+compare probabilistic verification against deterministic citation
+checks. We ask what the verifier adds once numerical citation
+matching is in place, and whether it retains valid evidence
+while detecting role errors.
+FinQA supplies numerical reasoning questions over finan-
+cial reports [1]. Its answers come with gold programs, but
+a number and its cited basis still have to be assessed sepa-
+rately. FinanceBench pairs financial answers with supporting
+evidence [2]. Financial reports repeat the same value across
+years, metrics and accounting categories, so a value found at
+a citation may belong to the wrong role, while a different
+citation may express the same fact. We ask: what does prob-
+abilistic financial evidence verification add beyond numerical
+matching, and which citation changes reveal its limits?
+We use Jev to verify GPT-4.1-mini calculation traces, each
+containing operands, an operation, source pointers and an
+answer. We resolve each pointer into the supplied excerpt and
+ask Jev whether the cited evidence supports the calculation.
+This source-support probability concerns a different event
+from numerical answer selection.
+The experiments build on one another. Natural traces give
+performance against retained source labels, and a signed-
+number-at-pointer rule measures the contribution of number
+matching. Same-number swaps then hold numerical agreement
+fixed to test financial-role recognition, with equivalent-fact
+controls distinguishing harmless citation changes from genuine
+role errors. Explicit column rendering probes selected failures
+while preserving the source. A follow-up repeats the design
+on new pages selected using source information alone, with
+non-author source review.
+The evaluation measures incremental value as supported
+acceptances and joint passes relative to signed-number match-
+ing, financial-role discrimination at fixed numerical agreement,
+and representation sensitivity under explicit column rendering.
+Equivalent-fact controls measure retention of valid evidence.
+The 192 natural records are LLM outputs; the 36-question
+follow-up uses program-derived records. Historical assistant
+labels and returned reviewer labels remain distinct through-
+out. Together, these comparisons characterize a probabilistic
+verification component for financial assistants.
+Section IV reports the original, prospectively specified re-
+lease endpoint. Component corrections did not improve fixed-
+gate released answers on this bank; the later source-support
+evaluation addresses the evidence-verification component.
+arXiv:2610.08675v2  [cs.CL]  16 Oct 2026
+
+--- PAGE 2 ---
+II. FINANCIAL RECORDS AND MEASUREMENT TARGETS
+A. Source population and calculation traces
+The bank contains 96 FinQA test questions with single-
+operation calculations. The source is fixed to FinQA revision
+0f16e286 [1]. Of 1,147 test records, 243 pass the structural
+screen, spanning 175 source pages. Source-only assistant
+review of the first 144 hash-ranked pages accepts 115. We
+additionally exclude a known cross-year duplicate of a re-
+served repair-pilot question, then take the first 96 remaining
+accepted questions. They cover 96 pages and 88 company/year
+reports. Retained screening decisions and reasons define the
+study population: selected single-operation questions from the
+benchmark.
+Before collection, we committed the sample, prompts, ex-
+ecution rules, original release policies and analysis specifica-
+tion. Each question receives one Jev numerical selection and
+two GPT-4.1-mini traces from identical menu-free inputs. Jev
+selects among five numerical candidates: the rounded key, one
+numerical neighbor and three arithmetic distractors, assigned
+to neutral IDs. A fixed rule consults a trace only when the
+maximum Choice probability is strictly below 0.8; this selector
+role defines the bank’s original release endpoint (Section IV),
+while the later verifier role studied in Section III evaluates
+cited evidence. All 288 requests succeed on their first attempt.
+Both draws are retained, yielding the 192 natural records. Later
+source-probability and citation experiments were designed
+after inspecting these records: retrospective extensions of a
+prospectively collected bank.
+External calculation is established in PAL [3]. Checking
+an operand’s financial role requires linking that operand to
+its source context. Financial QA agents also use external
+calculation [4].
+Each trace requests two decimal operands, their source
+pointers and quotations, one arithmetic operation, a stated
+answer, an output unit and a justification. A bounded execu-
+tor applies predefined addition, subtraction, multiplication or
+division to the supplied operands at their emitted scale, then
+rounds to the frozen question precision. Missing-operand infer-
+ence, value rescaling and generated-code execution are outside
+its scope. Stated and executed numbers are paired readings of
+the same trace. The model receives the question and supplied
+financial excerpt; the numerical key, gold reasoning program
+and source annotations are withheld.
+B. Numerical correctness, evidence support and acceptance
+Numerical correctness means matching the frozen rounded
+FinQA-derived key. Mismatches and unavailable outputs are
+separate outcomes. We assess numerical correctness and
+source support as separate dimensions: source support con-
+cerns the cited operands’ financial roles, while numerical
+correctness also depends on arithmetic and output scaling.
+Cited-role support asks whether the actual cited cells, rows,
+headers or text spans provide the operands in the roles required
+by the question: metric, entity or cohort, period, status and
+contextual sign. It also includes task-role completeness; for
+example, a cash-spent calculation requires evidence beyond
+share counts. Arithmetic order and final unit conversion are
+assessed separately from the cited roles. Assistant review
+assigns supported, unsupported, ambiguous or unassessable
+labels and retains a source-linked reason. An additional full-
+excerpt judgment asks whether the expressed calculation is
+recoverable elsewhere in the supplied evidence. Cited-role
+support remains anchored to the actual emitted pointer.
+The natural-record source labels come from unblinded assis-
+tant review of all 192 traces, with documented adjudications
+and two unresolved records retained. Support is defined by
+the cited source context; numerical outcomes and later verifier
+probabilities are separate readouts. Independent human confir-
+mation of these natural-record labels remains incomplete. The
+returned non-author review in Section III-D applies exclusively
+to the new constructed contrasts.
+Literal correspondence requires the emitted quotation and
+numerical operand span to agree with the location addressed
+by the pointer. Combined with available execution and match-
+ing output units, this forms the literal/unit acceptance rule.
+Acceptance is a decision under a stated rule, distinct from
+source support and from numerical correctness. At a high
+acceptance cutoff, a withheld citation can still carry a support
+probability above 0.5. A joint pass requires both supported
+cited roles and an executed key match.
+Evidence binding refers here to resolving a citation to its
+actual source location and presenting that location’s context.
+The initial verifier input includes the complete source table,
+visible row/column indices, the table’s header row and the
+cited row. Thus column identity is already recoverable. The
+later intervention repeats the selected column’s header ex-
+plicitly alongside the citation, varying its representation while
+holding source availability fixed.
+C. Models and reporting units
+All Jev calls return typesafe/jev-1.13-20260917 through Open-
+Router with the TypeSafe provider. Numerical answer selec-
+tion uses Choice; source verification uses one independently
+specified binary Noul event. Choice and Noul probabilities are
+analyzed as distinct measurement targets. Analyses use the
+exact returned probabilities, preserving their original scale;
+the interface’s native confidence statistic is excluded from
+accuracy estimation.
+GPT-4.1-mini uses the OpenAI provider, disabled provider
+fallback, temperature 0, top-p 1 and a 1,024-token output
+limit for traces. The prompt requests JSON, and decoding is
+unconstrained. The returned openai/gpt-4.1-mini identifier is a
+serving alias; it does not pin immutable model weights. Jev
+selection and menu-free trace generation have different tasks
+and output budgets, defining a workflow comparison between
+their assigned roles.
+Natural-record summaries retain all traces and question
+identities. Verifier and original-release resampling runs use
+2,000 and 20,000 draws, respectively. Question bootstrap
+intervals quantify variation across sampled questions while re-
+taining both draws. Annotation uncertainty and future serving
+
+--- PAGE 3 ---
+variation lie outside their coverage. Constructed citation stud-
+ies report contrasts and source questions separately; repeated
+identical inputs are counted as technical calls within the same
+semantic case.
+III. VERIFICATION EXPERIMENTS
+A. Natural records: discrimination and a stronger numerical
+control
+The natural records contain both numerical and citation
+errors (Table I). Of 192 executed outputs, 170 match the key,
+21 do not, and one is unavailable. Source review finds 153
+supported traces, 37 unsupported, one ambiguous and one
+unassessable. Twenty-seven key-matching traces on 14 ques-
+tions cite unsupported roles even though their derivations are
+recoverable elsewhere in the excerpt. Literal correspondence
+detects all 27, demonstrating why numerical correctness and
+cited-role support require separate assessment. Conversely, lit-
+eral correspondence rejects 33 supported traces. The combined
+literal/unit rule accepts two unsupported-role traces; both are
+numerical mismatches.
+We next ask whether a probabilistic source verifier can im-
+prove this acceptance tradeoff. Every natural-record, citation-
+swap and rendering request uses the same fixed Noul instruc-
+tion, beginning: "Does the cited evidence support the proposed
+record’s operand values and financial roles for the quantity
+requested in the question?" The instruction requires support
+at the actual cited locations for the requested metric or entity,
+period, sign and source unit, allowing harmless paraphrases
+and using surrounding context. It explicitly excludes rejection
+based solely on a wrong arithmetic operator, operand order,
+final rounding or missing final display-unit conversion. The
+same instruction is present in all 590 saved evaluation requests,
+including the fresh-source follow-up in Section III-D.
+Only the allowlisted source and record state varies. Jev
+receives the full supplied excerpt, question, requested unit and
+precision, operation, operands, justification, executed value
+and deterministically resolved citations. The numerical key,
+source labels, checker verdicts and original stated-answer field
+are absent. This input defines the source-support target while
+leaving numerical-correctness cues available to the model.
+We wrote the predicate after inspecting the retained labels
+and tested the input format in four development checks; all
+192 natural-record requests then succeeded. The experiment
+evaluates a new probability target retrospectively on known
+records.
+On the 190 binary labels, the source probabilities have
+Brier score 0.03378 and AUROC 0.98587. Question-bootstrap
+95% intervals from 2,000 resamples are [0.01814, 0.05260]
+and [0.96356, 0.99938], respectively. The binary support rate
+of 0.8053 is close to the mean probability of 0.7975. Cal-
+ibration also requires agreement within probability ranges:
+in the largest fixed probability bin, 146 records have mean
+probability 0.9375 and observed support rate 0.9932. A pre-
+inference sensitivity excluding six task-role boundary records
+from questions 467, 576 and 991 retains 184 binary records,
+with Brier 0.03132 and AUROC 0.98551. Original labels
+remain unchanged.
+At the inclusive 0.8 source-probability cutoff, all 27 key-
+matching traces with unsupported cited roles are withheld
+(maximum probability 0.79), as are nine of the ten unsup-
+ported traces with numerical mismatches. Thus no correct-
+number/unsupported-role trace is accepted at that cutoff in
+this natural bank. Section III-B tests role recognition with
+numerical agreement held fixed.
+To measure the increment beyond number matching, we
+add a post hoc zero-call control, the relaxed pointer rule:
+remove exact-quotation matching while still requiring each
+signed operand value at its actual cited location. Matching
+is confined to the string at the emitted table-cell or text-span
+pointer, using the operand’s original sign and scale. Whole-row
+list pointers are ineligible. Numerical spans are matched as
+complete decimal values, ignoring thousands separators while
+preserving accounting parentheses as a negative sign. The
+shared release guards require an available execution and exact
+equality of the emitted and requested unit strings. This guard
+checks unit labels; scaling correctness is a separate numerical
+question. Both rules operate on the source and emitted record,
+with answer keys and support labels excluded.
+Table II retains all four inclusive cutoffs listed before
+verifier inference: 0.5, 0.8, 0.9 and 0.95. New releases require
+available execution and matching output units in addition to
+the probability gate. The OR policy rescues records rejected
+by the original literal/unit rule. Unresolved labels remain in
+the full denominator rather than becoming supported records.
+This relaxed pointer rule recovers 31 of the 33 supported
+literal failures and 24 of the 26 that also match the key,
+with no additional unsupported acceptance and one ambiguous
+acceptance.
+At 0.8, Jev accepts 146 records with 142 joint passes,
+compared with 154 accepted and 141 joint passes for the
+relaxed rule. The tradeoff is fewer accepted records for one
+additional joint pass. The two Jev-only joint passes both
+belong to question 218, where a negative benefit is used as a
+positive magnitude in a subtraction. This contextual-sign case
+identifies the specific distinction from strict signed-number
+matching. As a hard 0/1 classifier, the relaxed rule also has
+lower Brier score on these labels (4/190 = 0.02105), although
+its erroneous certainties have infinite unregularized log loss.
+These comparisons motivate testing role recognition while
+holding numerical matches fixed.
+Paired decision differences. At the same inclusive 0.8 cutoff
+and with identical release guards, both rules accept 144 traces,
+Jev alone accepts two, the numerical rule alone accepts ten,
+and both withhold 36. Their joint-pass counts in these groups
+are 140, two, one and zero, respectively. The net gain of one
+joint pass is therefore two recoveries on question 218 minus
+one withheld valid trace on question 583, draw 1. Removing
+both question-218 traces leaves 190 records: Jev has 140 joint
+passes versus 141 for the numerical rule. This leave-one-
+question-out sensitivity locates the observed increment in a
+single contextual-sign case.
+
+--- PAGE 4 ---
+TABLE I
+NUMERICAL OUTPUTS AND CITED-ROLE DIAGNOSTICS ON THE FRESH BANK.
+A. Numerical outputs. The 96 questions are retained in each draw. These are all-trace component results, not the selected-gate release
+outcomes in Table III.
+Trace draw
+Output
+Matches / mismatches / unavailable
+0
+Stated number
+79 / 16 / 1
+0
+Executed number
+84 / 11 / 1
+0
+Execution + lexical/unit acceptance
+58 / 3 / 35
+1
+Stated number
+80 / 16 / 0
+1
+Executed number
+86 / 10 / 0
+1
+Execution + lexical/unit acceptance
+59 / 2 / 35
+B. Cited-role and literal-check diagnostics. All draw cells retain the scheduled denominator. The question column counts at least one
+qualifying draw; its rows need not be mutually exclusive. Labels are assistant judgments.
+Measurement
+Draw 0
+Draw 1
+All draws
+Questions
+Cited roles supported
+74/96
+79/96
+153/192
+79/96
+Cited roles unsupported
+20/96
+17/96
+37/192
+20/96
+Cited roles ambiguous
+1/96
+0/96
+1/192
+1/96
+Cited roles unassessable
+1/96
+0/96
+1/192
+1/96
+Key-matching executed number, unsupported cited roles
+14/96
+13/96
+27/192
+14/96
+Supported cited roles, literal correspondence fails
+15/96
+18/96
+33/192
+19/96
+Literal/unit accepted, unsupported cited roles
+2/96
+0/96
+2/192
+2/96
+TABLE II
+SOURCE-PROBABILITY GATES ON THE EXISTING 192 TRACES. ALL THRESHOLDS ARE INCLUSIVE. SUPPORTED/UNSUPPORTED/UNRESOLVED REFER TO
+RETAINED ASSISTANT SOURCE-ROLE LABELS; JOINT PASSES ADDITIONALLY MATCH THE NUMERICAL KEY.
+Acceptance rule
+Accepted / 192
+Supported
+Unsupported
+Unresolved
+Joint passes
+Literal/unit rule
+122
+120
+2
+0
+117
+Relaxed pointer rule (post hoc)
+154
+151
+2
+1
+141
+Jev source gate, 0.5
+159
+152
+6
+1
+143
+Jev source gate, 0.8
+146
+145
+1
+0
+142
+Jev source gate, 0.9
+126
+125
+1
+0
+123
+Jev source gate, 0.95
+87
+87
+0
+0
+87
+Literal OR Jev, 0.5
+161
+153
+7
+1
+143
+Literal OR Jev, 0.8
+151
+149
+2
+0
+143
+Literal OR Jev, 0.9
+144
+142
+2
+0
+137
+Literal OR Jev, 0.95
+135
+133
+2
+0
+130
+Seven of the ten rule-only acceptances have supported cited
+roles but mismatched numerical answers, spanning four ques-
+tions. They explain the difference between ten such accepted
+traces under the rule and three under Jev. Withholding these
+records can improve accepted-answer precision while leav-
+ing the joint-pass count unchanged. The pattern links lower
+source probabilities to broader calculation defects. Because
+arithmetic, explanations and other input features vary together
+in these natural traces, their individual contributions remain
+unresolved.
+B. Same-number citations: isolating financial role
+Systematic tabular-reasoning probes use evidence perturba-
+tions to examine model behavior [5]. We apply this logic to a
+source-support verifier while holding operands and arithmetic
+fixed. TabDSR also uses table-data perturbations [6]. The
+present intervention changes the citation pointer and then the
+presentation of its selected column.
+In each matched contrast, arm A retains the original citation
+and arm B points one operand to a different cell containing
+the same numerical value. Both arms use exact cell quotations
+and a neutral justification. The question, complete source,
+operand values, operation and executed result remain fixed.
+The changed pointer and its resolved context are the in-
+tended difference. Both arms therefore satisfy the same signed-
+number-at-pointer criterion.
+Source review before inference separates clear wrong-role
+changes from equivalent facts and unresolved boundaries.
+Equivalent-fact labels require support from the source context
+as well as equal values. For example, an ending balance and
+the next period’s opening balance may represent the same
+carried-forward amount. Original proposed classes and subse-
+
+--- PAGE 5 ---
+quent pre-inference adjudications are both saved. Categories
+remain fixed throughout inference.
+Same value, wrong period (question 906). The question asks
+for Intel’s cumulative return relative to the Dow Jones U.S.
+Technology Index in 2010. The record divides Intel’s 157 by
+the index’s 191. Arm A cites /table/2/3, headed "2010"; arm
+B cites /table/2/4, headed "2011". Both index cells contain "$
+191", and the executed ratio remains 0.82. Numerical matching
+is preserved, while the swapped citation supplies the following
+year’s index fact. The citation contract requires the period
+requested by the question.
+Different headings, equivalent fact (question 535). For De-
+cember 2012 repurchases, arm A cites 102,400 total shares at
+/table/3/1; arm B cites the same count under publicly announced
+plans or programs at /table/3/3. The preamble says the quar-
+ter’s repurchases were "pursuant to our publicly announced
+stock repurchase program", and note (1) attaches the total-
+purchase column to that program. This source statement, rather
+than equality alone, supports the equivalent-purchase-set label.
+Both arms retain the December average-price operand. The
+judgment concerns cited roles; fee completeness is a sepa-
+rate calculation question. Both examples include the assistant
+judgments and their source-based rationales for inspection.
+The prepared bank contains 42 evaluation calls over 12
+questions; a source-only supplement adds 12 calls over three
+questions, with question 930 shared. Together they comprise
+15 distinct contrasts over 14 questions: six clear wrong-
+role contrasts over five questions, six equivalent-fact controls
+and three boundary contrasts. Repeated identical payloads
+inherited from the natural traces contribute unequal numbers
+of technical calls. Fig. 1 averages technical calls within each
+arm, using the contrast as the semantic reporting unit. All 54
+evaluation and eight format-check calls succeed.
+Two clear wrong-role B means fall below 0.8; four remain
+accepted, including wrong-period and wrong-status citations
+near 0.95. Two of six equivalent-fact B means also fall
+below 0.8. Boundary cases retain their unresolved status. High
+aggregate discrimination on natural records therefore coexists
+with missed role errors and sensitivity to equivalent citations
+in these constructed cases.
+A post hoc structural split suggests a concrete follow-
+up. Seven contrasts change only the column; their B-minus-
+A shifts range from -0.045 to zero. Eight change the row,
+with or without the column; six B means fall below 0.8.
+Row changes also alter the surrounding numbers and text,
+so this split motivates a representation test. Column identity
+is already available through visible pointer indices and the
+complete table; the next experiment tests the effect of repeating
+it explicitly in the citation display.
+C. Diagnosing selected failures through explicit column labels
+We reuse all seven column-only contrasts, including four
+wrong-role contrasts on three questions, two equivalent-fact
+controls and the accounting/parser boundary. For each A/B
+arm, the enriched input adds only column_header=source.table[0]
+[column_index] to every table citation lookup. The header
+is copied verbatim. Removing the added fields restores the
+original serialized state exactly. Source content, prompt, model
+instructions, annotations and numerical values remain fixed.
+The inputs and readout are saved before these new calls.
+Original and enriched renderings are recollected together in
+one randomized interleaved schedule (seed 80930), with two
+repetitions of each arm/rendering combination. This schedule
+supplies contemporaneous original controls for the enriched
+rendering. All 56 evaluation and four format calls succeed.
+The seven contrasts cover six source questions and 26 unique
+evaluation inputs. The two contrasts on question 930 share an
+A input, producing four technical A calls per rendering for
+that shared input.
+Fig. 2 shows every cell mean. The interaction is the en-
+riched B-minus-A difference minus the original B-minus-A
+difference. A negative interaction indicates greater separation
+between the original and swapped citations; whether that
+separation is desirable depends on the semantic stratum.
+For the four selected wrong-role contrasts, all eight B calls
+are accepted under the original rendering and withheld under
+the explicit rendering at 0.8. All corresponding A calls remain
+accepted in both conditions. Enriched A means range from
+0.950 to 0.970, whereas enriched B means range from 0.115
+to 0.620. The largest observed identical-input range is 0.05
+in this repeat check. These matched observations support a
+representation effect on the tested period and status errors.
+The equivalent controls reveal the cost to valid evidence.
+Both enriched B means are 0.785; one of their four individual
+calls is accepted at the inclusive cutoff. Question 583 also has
+an original A mean below 0.8, and enrichment lowers its A
+mean further, producing a positive interaction. Explicit labels
+thus change support for valid as well as wrong citations. The
+accounting/parser case retains its unresolved label. Coverage
+is limited to the seven column-only contrasts; the earlier row-
+changing opening/closing-balance controls were not rerun.
+On these selected cases, explicit column labels increase
+sensitivity to period and status mismatches while lowering
+support for some equivalent facts. This representation-sensitive
+tradeoff motivates the fresh-source test that follows.
+D. Fresh source pages with a returned non-author review
+To test beyond previously observed failures, we construct
+a separate bank from the pinned FinQA train split. After
+excluding 178 pages used by earlier local experiments, a
+structural screen yields 116 eligible questions on 91 pages:
+both operands must be leading signed numbers in table cells,
+with another same-value cell for at least one operand. A fixed
+hash ranking selects 36 questions on 36 pages from 35 reports,
+one question per page. A source-only rule chooses the original
+citations and the first alternative same-number cell in row-
+major order. The follow-up uses program-derived constructed
+records to test controlled citation changes. These pages are
+new to our local experiments; natural model-error frequencies
+and training-data overlap are outside this sampling design.
+Before
+inference
+we
+save
+the
+inputs,
+sample
+and
+original/explicit-column schedule. All 288 evaluation calls
+
+--- PAGE 6 ---
+A: original citation
+B: same-number swap
+Accept mean ≥0.8
+Question / interpretation / changed coordinate
+A mean
+B mean
+0
+.2
+.4
+.6
+.8
+1
+Mean source-support probability
+132 / wrong period / row
+0.975
+0.110
+906 / wrong period / column
+0.955
+0.950
+930/period / wrong period / column
+0.965
+0.950
+388 / wrong cohort / row
+0.920
+0.390
+746 / wrong period / column
+0.910
+0.865
+930/status / wrong status / column
+0.960
+0.950
+251 / equivalent fact / row
+0.960
+0.800
+535 / equivalent fact / column
+0.845
+0.840
+583 / equivalent fact / column
+0.800
+0.800
+549 / equivalent fact / both
+0.950
+0.820
+9 / equivalent fact / both
+0.950
+0.695
+912 / equivalent fact / both
+0.960
+0.330
+717 / index-baseline boundary / row
+0.925
+0.245
+938 / index-baseline boundary / row
+0.960
+0.340
+785 / accounting/parser boundary / column
+0.550
+0.540
+Fig. 1. Same-number citation contrasts under the original rendering. A retains the original citation; B cites a different same-number cell. Shading separates
+wrong roles, equivalent facts and boundaries. Two wrong-role and two equivalent-fact B means fall below the inclusive 0.8 cutoff. Question 930 contributes
+two contrasts. Means aggregate technical repeats within each arm; counts describe the constructed contrasts.
+A: original citation
+B: same-number swap
+Accept mean ≥0.8
+Question / interpretation
+(a) Original rendering
+(b) Explicit column
+(c) Interaction
+Negative: A-B gap grows
+A / B
+A / B
+0
+.5
+1
+Support probability
+0
+.5
+1
+Support probability
+-1
+-0.5
+0
+Change in (B - A)
+906 / wrong period
+0.950 / 0.940
+0.950 / 0.115
+-0.825
+930 / wrong period
+0.955 / 0.945
+0.970 / 0.210
+-0.750
+746 / wrong period
+0.900 / 0.905
+0.960 / 0.340
+-0.625
+930 / wrong status
+0.950 / 0.945
+0.965 / 0.620
+-0.340
+535 / equivalent
+0.850 / 0.850
+0.830 / 0.785
+-0.045
+583 / equivalent
+0.790 / 0.805
+0.745 / 0.785
++0.025
+785 / unresolved boundary
+0.590 / 0.580
+0.670 / 0.415
+-0.245
+Fig. 2. Explicit-column intervention: all two-call A/B means and interactions. Interaction is explicit (B minus A) minus original (B minus A). Negative values
+indicate greater separation; wrong roles call for separation, whereas equivalent facts call for support in both arms. Boundary labels remain unresolved. Means
+are descriptive; question 930 shares a technically repeated A input.
+(two arms, two renderings, two repeats per question) and four
+format checks succeed. The prompt, model, column-field inter-
+vention and cutoffs are unchanged. One non-author reviewer
+returns labels for all 36 contrasts, declaring unaided reading
+of the supplied transcripts and no access to model outputs,
+author labels or the blinded X/Y mapping. Review took place
+after collection under the reviewer’s declared blindness. The
+reviewer assesses support for each complete citation set, in-
+cluding its unchanged operand. The labels reflect one reviewer
+per case; inter-human agreement remains unmeasured.
+The returned labels identify 15 contrasts with A supported
+and B unsupported, 19 with both supported, and two with
+neither supported. Eight contrast labels differ from the cor-
+rected assistant judgments (64 of 72 arm labels agree); all
+disagreements and original rationales remain saved. Fig. 3
+
+--- PAGE 7 ---
+uses the returned labels as specified by the follow-up protocol;
+Tables 1–2 and Figures 1–2 retain their historical labels.
+The follow-up quantifies the tradeoff between wrong-role
+separation and supported-evidence coverage. Explicit columns
+remove the two unsupported-B acceptances, but supported-A
+withholding rises from five to six; paired separation increases
+by one contrast. Among equivalent controls, most pairs still
+have at least one arm withheld. With numerical agreement held
+fixed, these contrasts reveal both successful role separation and
+withholding of valid evidence.
+Continuous scores qualify this policy-level interpretation.
+Among the 53 reviewer-supported arms, 25 are withheld at
+0.8 under original rendering and 24 under explicit rendering;
+respectively 16 and 13 of those still have means at least
+0.5. Means below 0.5 occur on 9 and 11 supported arms.
+In the 15 A-only-supported contrasts, mean A exceeds mean
+B in 11 versus 14 cases, but median A-minus-B decreases
+from 0.500 to 0.440. Thus ordering, separation magnitude and
+acceptance coverage are distinct readouts. The saved per-case
+ledger reports all 288 probabilities, two-call means and paired
+differences; Fig. 3 reports the complete original cutoff set.
+All six column-only contrasts remain visible: four reviewer-
+labeled wrong roles and two equivalents. Explicit headers
+preserve accepted A while withholding B on two wrong-role
+examples (444 and 4296); the other two wrong-role pairs have
+both arms withheld in both renderings. Equivalent case 1687
+changes from both accepted to B withheld, while equivalent
+case 3921 remains accepted. These three threshold-changing
+examples illustrate a local benefit and its specificity cost within
+the full six-contrast subgroup. Case 444’s issued/outstanding
+distinction also admits a contextual-equivalence reading. Post
+hoc exclusion of this case removes the net gain: paired
+separation is 8/14 in both renderings. Excluding all eight
+author/reviewer disagreements likewise gives 8/14 in both
+renderings, with both-equivalent acceptance at 3/12 versus
+4/12. These sensitivity analyses retain the original labels.
+All 36 review cases reproduce the question and source
+text in the verifier inputs, but the reviewer can inspect both
+arms and the whole packet. A source-only check finds one
+rationale, for case 1185, explicitly borrowing another case’s
+year-column order. Excluding it gives paired separation 8/14
+versus 9/14 and leaves the 19 equivalent pairs unchanged. A
+broader post hoc header-quality exclusion covers 1185, 2484
+(duplicated year labels), and 3521 and 2829 (data rows reused
+as headers); separation is 6/12 versus 9/12 and both-equivalent
+acceptance is 5/18 versus 6/18. Case 4296 remains because
+its own prose supplies the year order. These source-quality
+sensitivities retain the existing review, with the full 36-case
+analysis remaining primary.
+The four semantic concerns recorded before inference re-
+main a sensitivity, even though the reviewer labels all four
+as equivalent. Excluding them leaves the negative readout
+unchanged and equivalent B withholding at 9/15 versus 8/15.
+Excluding headerless case 3521 changes negative paired sep-
+aration to 7/14 versus 9/14; its original A mean 0.805 be-
+comes 0.795, so its lost acceptance is a small cutoff crossing.
+The largest identical-input repeat range is 0.18. The case-
+level results expose sensitivity to role interpretation and near-
+threshold means; they describe this constructed bank rather
+than population rates.
+IV. VERIFICATION AND ANSWER-RELEASE OUTCOMES
+Cascade analysis emphasizes the conditional quality of both
+the primary model and its fallback [7]. The verifier experi-
+ments measure support probabilities on saved traces. Table III
+evaluates answer release on the same question bank under the
+original consultation rule introduced in Section II, retaining
+its prospectively specified endpoint and full denominator.
+For this original task, Jev chooses among five numerical
+candidates: the rounded key, a one-sided neighbor and three
+arithmetic distractors assigned to neutral IDs by a fixed hash.
+The neighbor gap is the larger of one rounding unit and a
+rounded 5% of the absolute key; actual relative gaps span
+4.08%–100%. These transformed questions define a FinQA-
+derived selection task. Trace generation uses menu-free inputs.
+The inherited policy consults the saved trace only when
+the maximum Choice probability is strictly below 0.8, oth-
+erwise retaining Jev’s answer. Stated and executed fallback
+are compared using the same trace; a secondary policy re-
+quires literal/unit acceptance or abstains. This consultation
+rule concerns numerical selection and is distinct from the
+inclusive source-support gates in Table II. The later Noul
+verifier and column-rendering intervention are not inserted into
+this original policy.
+Jev matches 95 of 96 keys. All 12 consulted questions
+already have correct primary answers; the sole primary error
+has probability exactly 0.8 and is outside the strict gate. Thus
+the observed gate has no correction opportunity in this bank.
+Execution corrects 13 stated outputs on seven questions across
+the complete trace bank, but none of those corrections activates
+the gate. Two execution regressions share a separate question
+involving output-unit scaling.
+Executed fallback yields 93 and 94 key matches across the
+two trace draws. The prospectively specified mean within-
+question difference is -1.5625 percentage points, with a de-
+scriptive 95% question-bootstrap interval of [-4.1667, 0] from
+20,000 resamples. The interval includes zero, so a zero popula-
+tion effect remains compatible with this descriptive estimate.
+A post hoc sensitivity accepting both readings of a tempo-
+ral ambiguity changes the point difference to -1.04 points
+without replacing the original scoring. The original fixed-gate
+comparison provides a measured workflow boundary for the
+component findings: no release benefit was observed on this
+bank, and the later source verifier was evaluated separately.
+V. IMPLICATIONS AND RELATION TO PRIOR WORK
+A. Incremental information and failure conditions
+The natural-record comparison identifies the value of a
+strong numerical baseline: signed-number matching explains
+most recovery over exact quotation checks, while probabilistic
+verification offers different coverage and joint-pass tradeoffs
+
+--- PAGE 8 ---
+(a) Acceptance outcomes at the inclusive 0.8 cutoff
+Original rendering
+Explicit column
+Original
+Explicit
+0
+.5
+1
+Only A supported
+(n = 15 pairs)
+Both supported
+(n = 19 pairs)
+Neither supported
+(n = 2 pairs)
+accept A, withhold B
+8/15
+9/15
+accept B
+2/15
+0/15
+withhold A
+5/15
+6/15
+withhold B
+11/19
+10/19
+accept both
+5/19
+6/19
+withhold both
+2/2
+2/2
+Fraction of the stated reviewer stratum
+(b) Accept A, withhold B; only A supported
+0
+0.5
+1
+0.5
+0.8
+0.9
+0.95
+8/15
+8/15
+6/15
+2/15
+9/15
+9/15
+7/15
+3/15
+Inclusive acceptance cutoff
+(c) Accept both; both supported
+0
+0.5
+1
+0.5
+0.8
+0.9
+0.95
+13/19
+5/19
+0/19
+0/19
+12/19
+6/19
+1/19
+0/19
+Inclusive acceptance cutoff
+Fig. 3. Fresh-source outcomes under one reviewer’s declared blinded labels. Decisions use two-call means and inclusive cutoffs. (a) All six outcomes at 0.8;
+overlapping measurements within disjoint strata of 15 A-only-supported, 19 both-supported and 2 neither-supported pairs. (b) Accept A, withhold B among
+A-only-supported pairs. (c) Accept both among both-supported pairs. Cutoffs were fixed before collection; lines guide the eye. A is rule-selected; B changes
+one same-number pointer. Fractions describe this constructed bank.
+TABLE III
+PROSPECTIVELY SPECIFIED FINANCIAL RELEASE COMPARISON.
+Each cell gives key matches / mismatches / unavailable among all 96 questions. The same primary response is used in both trace draws;
+the mean is computed within question. The gate is strictly below 0.8.
+Release policy
+Trace draw 0
+Trace draw 1
+Mean net match
+change (pp)
+Consulted
+questions
+Jev alone
+95 / 1 / 0
+95 / 1 / 0
++0.00
+0
+Gate →stated number
+93 / 3 / 0
+94 / 2 / 0
+-1.56
+12
+Gate →executed number
+93 / 3 / 0
+94 / 2 / 0
+-1.56
+12
+Gate →execution + lexical/unit acceptance
+88 / 1 / 7
+87 / 1 / 8
+-7.81
+12
+across cutoffs. Same-number swaps then expose citation dis-
+tinctions that numerical agreement alone cannot resolve. Jev
+responds to some wrong roles but misses others, and the
+acceptance policy also withholds some equivalent citations.
+The incremental-information question therefore requires both
+unsupported-role detection and supported-evidence retention.
+The row/column response difference motivates a controlled
+test of representation sensitivity. Making column identity ex-
+plicit changes the tested period/status decisions, while equiva-
+lent controls distinguish justified rejection from withholding of
+valid evidence. The fresh-source follow-up retains this tradeoff
+under a non-author reviewer and reveals withholding of sup-
+ported original citations at the chosen cutoff. Together, these
+comparisons identify sensitivity to the supplied representation
+and its acceptance-coverage consequences.
+For financial research assistants, verification must check the
+link between an LLM-generated operand and documentary ev-
+idence. Tool execution checks the proposed arithmetic; citation
+verification additionally assesses the operand’s financial role.
+A verifier evaluation should test both rejection of unsupported
+roles and retention of equivalent evidence, such as carried-
+forward balances. Our matched inputs hold arithmetic fixed
+and evaluate emitted records, making cited-role support a
+distinct target alongside numerical correctness and answer
+release. Section IV retains the original fixed-gate release
+comparison as the workflow-level endpoint.
+B. Closest precedents and scope of contribution
+JEV-as-a-Judge is a direct precedent for probabilistic judg-
+ing and escalation [8]. Our experiments examine what a judge
+distinguishes in cited financial evidence. BudgetVerify studies
+
+--- PAGE 9 ---
+the allocation of verification effort in financial QA [9]. Equal-
+number and equivalent-fact controls add a complementary
+evaluation axis: whether a verifier distinguishes unsupported
+roles from valid alternative citations.
+Hume’s practitioner report probes Jev’s contextual behavior
+[10]. This provides a black-box precedent for examining
+sensitivity to the supplied context. Sun et al. study option-name
+binding in typed decision models [11]. Here the controlled
+variation concerns cited financial roles at fixed numerical
+values.
+VeriFin combines financial evidence grounding with sym-
+bolic verification [12]. Our target is the probability assigned
+to support at a specified citation. FinCARDS aligns financial
+entities, metrics, periods and numerical spans for evidence
+reranking [13]. Checking the role of an already cited operand
+complements these grounding and reranking stages.
+FinRank likewise studies evidence-grounded financial ques-
+tion answering and retrieval over SEC filings [14]. The present
+study holds the available source fixed and varies a citation or
+its rendering. This controlled comparison connects numerical
+baselines, financial-role contrasts and equivalent-fact controls
+within the evaluation of a probabilistic verifier.
+VI. LIMITATIONS AND REPRODUCIBILITY
+The natural bank is selected for single-operation calcu-
+lations and spans overlapping company/year reports. The
+primary selector’s 95/96 key matches leave little room for
+the original gate to improve accuracy. Source PDFs, training
+contamination and historical information cutoffs are outside
+the evaluation’s scope. Historical labels come from unblinded
+assistant review. The fresh-source extension adds one returned
+non-author review, with blindness and method declared in its
+form; this is a single-reviewer assessment without inter-human
+reliability estimates or consensus adjudication. Temporal in-
+terpretation, malformed year headers, price-role completeness
+and source transcription defects require annotation judgment.
+One returned rationale explicitly infers missing year-column
+order from another supplied case, a context difference from the
+verifier’s per-question input; Section III-D reports its exclusion
+and a separate header-quality sensitivity. These analyses show
+dependence on label and source-quality choices; semantic
+label validity remains a separate requirement.
+The historical extensions are exploratory: the source verifier
+was specified after inspecting natural records, the relaxed de-
+terministic baseline was added after inspecting verifier results,
+and the column intervention revisits observed failures in con-
+structed citation swaps. Inputs and assistant labels were saved
+before each collection within this exploratory sequence. The
+36-question follow-up avoids selection by verifier outcomes,
+while its structurally filtered, program-derived population lim-
+its generalization. Four negative rendering contrasts span only
+three source questions, and question 930 shares an A input.
+The two equivalent B means in the selected column-rendering
+study sit close to the cutoff, making these decisions sensitive to
+small probability changes. Counts describe the selected cases;
+failure prevalence in financial reports remains unmeasured.
+The experiments evaluate one returned Jev identity and
+one generative alias. Technical repeats and two trace draws
+characterize observed serving variability; future serving be-
+havior requires separate assessment. Source probabilities target
+cited-role support against the stated annotation source. Trading
+performance, live-agent improvement and the model’s internal
+reasoning are outside the evaluated endpoints.
+Saved records retain source revisions, selection decisions,
+prompts, serialized inputs, model/provider identities, exact
+probabilities, technical-repeat groups, costs and source-review
+reasons. Original endpoints and historical experiments retain
+their own records. Recorded costs, rounded to five decimal
+places, are USD 0.14781 for the 288-call natural-bank collec-
+tion, USD 0.01669 for the 196-call source-verifier extension,
+USD 0.00488 for 62 swap-study calls including format checks,
+USD 0.00481 for the 60-call rendering experiment, and USD
+0.02417 for the 292-call fresh-source follow-up. These charges
+document observed provider billing; the experiments use dif-
+ferent tasks and call budgets. Offline numerical and input-
+invariant checks support numerical reproducibility; semantic
+assessment relies on the retained source review. A portable
+inspection packet retains exact instructions, source contexts,
+paired inputs, individual responses, label reasons and the com-
+plete natural-record disagreement table. The blinded packet
+and exact returned form preserve the follow-up review and
+declaration. A follow-up ledger retains all 288 probabilities,
+original-cutoff summaries and post hoc label/header sensitiv-
+ities. The inspection artifacts are retained privately; public
+access remains pending.
+VII. CONCLUSION
+For LLM-generated financial calculations, probabilistic ev-
+idence verification should be assessed by what it adds beyond
+numerical matching and by the citation changes under which
+it fails. On the retained natural records, a signed-number-
+at-pointer rule explains most recovery over exact quotation
+checks. Matched-number swaps reveal a separate requirement:
+distinguishing unsupported financial roles from alternative
+citations to equivalent facts. At the stated cutoff, Jev accepts
+some of the former and withholds some of the latter despite
+strong aggregate discrimination on natural records.
+The fresh-source follow-up, with a separate reviewer, ex-
+tends this evaluation to new pages and highlights the tradeoff
+between detecting unsupported roles and retaining valid cita-
+tions. The contribution is a controlled evaluation combining
+numerical baselines, same-number swaps and equivalent-fact
+controls, with column rendering used to probe representation
+sensitivity. For LLM-based financial assistants, the evalua-
+tion separates numerical correctness, cited-role support and
+answer-release quality.
+ACKNOWLEDGMENT
+CodeX(OpenAI) was used for language editing, experiment
+running, and assistance in script development. The authors
+reviewed the manuscripts, verified the reported results and
+citations, and take responsibility for the final text.
+
+--- PAGE 10 ---
+REFERENCES
+[1] Z. Chen et al., “FinQA: A dataset of numerical reasoning over financial
+data,” in Proc. 2021 Conf. Empirical Methods Natural Language Pro-
+cessing, 2021, pp. 3697–3711, doi: 10.18653/v1/2021.emnlp-main.300.
+[2] P. Islam, A. Kannappan, D. Kiela, R. Qian, N. Scherrer, and B. Vidgen,
+“FinanceBench: A new benchmark for financial question answering,”
+arXiv:2311.11944v1, 2023. [Online]. Available: https://arxiv.org/abs/
+2311.11944v1
+[3] L. Gao et al., “PAL: Program-aided language models,” in Proc. 40th
+Int. Conf. Machine Learning, ser. Proceedings of Machine Learning
+Research, vol. 202, 2023, pp. 10764–10799. [Online]. Available: https:
+//proceedings.mlr.press/v202/gao23f.html
+[4] N. Tan, Z. Seng, L. Zhang, Y.-C. Shih, D. Yang, and A. Salunkhe,
+“Improved LLM agents for financial document question answering,”
+arXiv:2506.08726v3, Jan. 2026, doi: 10.48550/arXiv.2506.08726.
+[5] V. Gupta, R. A. Bhat, A. Ghosal, M. Shrivastava, M. Singh, and V.
+Srikumar, “Is my model using the right evidence? Systematic probes
+for examining evidence-based tabular reasoning,” Transactions of the
+Association for Computational Linguistics, vol. 10, pp. 659–679, 2022,
+doi: 10.1162/tacl_a_00482.
+[6] C. Jiang, F. Yu, H. Chen, W. Lu, and J. Zeng, “TabDSR: Decompose,
+sanitize, and reason for complex numerical reasoning in tabular data,”
+in Findings of the Association for Computational Linguistics: EMNLP
+2025, 2025, pp. 3172–3196, doi: 10.18653/v1/2025.findings-emnlp.169.
+[7] W. Jitkrittum, N. Gupta, A. K. Menon, H. Narasimhan, A. S. Rawat,
+and S. Kumar, “When does confidence-based cascade deferral suffice?”
+in Advances in Neural Information Processing Systems, vol. 36, 2023,
+pp. 9891–9906, doi: 10.52202/075280-0431.
+[8] Y. Li, Y. Miao, R. Krishnan, and R. Padman, “JEV-as-a-Judge: Accept
+when confident, escalate when unsure,” arXiv:2609.26550v3, Sep. 29,
+2026. [Online]. Available: https://arxiv.org/abs/2609.26550v3
+[9] J. Jenq and H. Shen, “BudgetVerify: Budget-tiered verification for
+financial QA,” arXiv:2609.33052v1, Sep. 27, 2026. [Online]. Available:
+https://arxiv.org/abs/2609.33052v1
+[10] A. Hume, “Jev’s architecture unmasked,” Sep. 17, 2026. Accessed:
+Sep.
+30,
+2026.
+[Online].
+Available:
+https://archerhume.com/posts/
+jevs-architecture-unmasked/
+[11] Y. Sun, J. Xu, J. Shi, and Z. Yang, “Type-safe is not error-free: Typed
+decision models follow the option name, not the definition bound to it,”
+arXiv:2609.26758v2, Sep. 23, 2026. [Online]. Available: https://arxiv.
+org/abs/2609.26758v2
+[12] B. Hall, S. Shome, and W. Eiers, “VeriFin: A neurosymbolic framework
+for verifying LLM-generated financial claims,” arXiv:2608.10213v1,
+Aug. 2026, doi: 10.48550/arXiv.2608.10213.
+[13] Y. Zhou, F. Zhang, Y. Chen, H. Zhang, P. Nakov, and Z. Xie,
+“FinCARDS: Card-based analyst reranking for financial document
+question
+answering,”
+in
+Findings
+of
+the
+Association
+for
+Com-
+putational Linguistics: ACL 2026, 2026, pp. 24836–24852, doi:
+10.18653/v1/2026.findings-acl.1244.
+[14] S. Mansouri, D. Saad, M. Wahrenburg, M. Weissel, and F. Woebbeking,
+“FinRank: An evidence-grounded benchmark for financial question
+answering and retrieval over SEC filings,” arXiv:2608.07400v1, Aug.
+2026, doi: 10.48550/arXiv.2608.07400.

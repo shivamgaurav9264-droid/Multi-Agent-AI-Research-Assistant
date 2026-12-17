@@ -1,0 +1,814 @@
+
+--- PAGE 1 ---
+Adaptive Retrieval, Selective Answers:
+Evaluating Conformal Factuality in Agentic RAG
+Muhammad Aimal Rehman
+Department of Mathematics & Statistics
+Georgia State University
+Atlanta, GA, USA
+mrehman3@gsu.edu
+Chi-Kuang Yeh
+Department of Mathematics & Statistics
+Georgia State University
+Atlanta, GA, USA
+cyeh@gsu.edu
+Abstract
+Retrieval-augmented generation (RAG) improves the grounding of language-model responses
+through external evidence, yet retrieved information alone does not ensure factual support for
+generated claims. In agentic RAG, evidence acquisition is further complicated by adaptive
+retrieval decisions, where an agent iteratively determines whether to retrieve additional infor-
+mation or terminate the search. We investigate how conformal factuality can be applied in
+this setting to improve the reliability of generated responses. We formalize the agent-driven
+retrieval process and characterize a query-aware relevance-scoring formulation that accounts
+for evidence collected across successive retrieval decisions. Building on this formulation, we
+evaluate post-generation conformal claim filtering using GPT-6 Luna and Llama 3.1 8B across
+HotpotQA, Natural Questions, and TriviaQA. Our experiments demonstrate that increasingly
+stringent conformal targets are consistently associated with higher observed response-level factual
+support, accompanied by reductions in claim retention and non-empty response coverage. The
+extent of these trade-offs varies across models and datasets, highlighting the importance of
+jointly evaluating factual reliability and answer availability. These findings establish an empirical
+foundation for studying conformal factuality in agent-driven retrieval systems and motivate
+further investigation into improving the reliability of their generated responses.
+1
+Introduction
+Retrieval-augmented generation (RAG) equips language models with external evidence at generation
+time [4]. Yet access to retrieved passages does not ensure that every claim in a generated response
+is supported by those passages. Conformal factuality addresses a related, post-generation question:
+given a set of generated claims and a calibrated selection rule, which claims should be retained?
+Earlier work developed conformal factuality for language-model outputs and retrieval-augmented
+settings [1, 5]; our previous study investigated the approach in multi-hop RAG [7].
+Agentic retrieval makes this question especially relevant because the evidence set is constructed
+through decisions rather than a fixed sequence of searches. After an initial retrieval, a language-
+model policy may issue a follow-up query based on the evidence already available or terminate
+retrieval. The resulting collection of passages therefore depends on the path taken by the agent.
+Conformal filtering is applied only after this process has ended and a response has been generated,
+but the evidence collected along the way determines the scores used to select the response’s claims.
+Understanding this separation between adaptive evidence acquisition and post-generation factuality
+selection is central to evaluating the system.
+1
+arXiv:2610.34872v2  [cs.CL]  10 Nov 2026
+
+--- PAGE 2 ---
+The retrieval trajectory also matters to the construction of the claim score itself. In our evaluated
+agentic pipeline, each stored passage carries a retrieval similarity associated with the query that
+first returned it. For a passage found through a follow-up query, that query need not coincide with
+the user’s original question. This differs from representing all retrieved passages as if they had
+been scored against one fixed question. A precise description of the scoring rule must therefore
+account for the queries and evidence accumulated during the agent’s actions, without assuming that
+a decision to stop certifies the sufficiency of the evidence.
+We investigate two empirical questions: how observed response-level factual support changes as the
+conformal target becomes more stringent after agent-controlled retrieval, and how much non-empty
+answer content remains under this filtering across models and QA datasets. Our contributions are a
+query-aware formal description of the evaluated agentic retrieval and relevance-scoring process; a
+controlled evaluation spanning two language models, three datasets, five conformal targets, and
+no-CP baselines; and an analysis that reports both full-support rates and the availability of retained
+answers. Together, these elements describe how conformal factuality behaves when the evidence
+underlying generated claims is selected adaptively, without treating the experiment as a head-to-head
+ranking of RAG architectures.
+The remainder of the paper develops the relevant literature in Section 2, specifies the pipeline and
+calibration in Section 3, and presents the experiments and results in Sections 4 and 5. Interpretation
+and scope are discussed in Sections 6 and 7, followed by the conclusion and detailed appendices.
+2
+Background and Relation to Prior Work
+Retrieval-augmented and multi-hop generation.
+RAG conditions generation on passages
+retrieved from a document collection [4]. For questions requiring several pieces of evidence, later
+searches may use information obtained at earlier steps.
+HotpotQA was designed to evaluate
+compositional, multi-hop question answering [8], while KILT links knowledge-intensive tasks to
+Wikipedia evidence and provenance [6]. Our earlier multi-hop conformal-RAG experiments used
+iterative query refinement subject to configured retrieval and stopping conditions [7]. The resulting
+evidence may span multiple retrieval steps even when the overall search procedure follows a prescribed
+loop.
+Agent-controlled evidence acquisition.
+Agent-oriented language-model systems can interleave
+decisions with external actions, as exemplified by ReAct [9]. In the evaluated agentic procedure, the
+policy selects either another retrieval query or a finish action after examining a bounded view of
+previously retrieved evidence. This is operationally distinct from merely repeating query rewriting
+until a preset rule stops the loop. Table 1 compares the two procedures used in our research,
+including their follow-up query generation, stopping controls, and evidence accumulation. In both
+cases, answer generation and conformal claim filtering occur downstream of retrieval; the distinction
+concerns how the evidence is assembled.
+Conformal factuality and claim relevance.
+Conformal factuality uses a calibration sample
+to choose a selection threshold for a specified factual-support criterion [5]. When a generated
+response is decomposed into atomic claims, a relevance score can order those claims for retention,
+while factual-support annotations determine which calibration examples satisfy the criterion. These
+serve different roles: retrieval-based scores can be computed for new responses, whereas support
+annotations are needed to calibrate and evaluate the selection procedure. In retrieval-augmented
+2
+
+--- PAGE 3 ---
+generation, Feng et al. [1] studied scores based on products of retrieval and claim–passage similarities,
+followed by a maximum over passages. Our work retains this product/max structure while evaluating
+it on evidence acquired over a sequence of policy-selected queries.
+Positioning of this study.
+Prior single-stage and multi-hop investigations establish a basis for
+post-generation conformal claim filtering [1, 7]. What changes in the present setting is the process
+that determines which passages enter the score: a document discovered after a follow-up query
+carries a stored retrieval similarity for that query rather than necessarily for the original question.
+This motivates the query-indexed formulation in Section 3 and the evaluation of factual support
+alongside answer availability across agentic retrieval trajectories.
+Table 1: Operational differences between the evaluated multi-hop and agentic retrieval procedures. Both
+use post-generation claim scoring and conformal filtering.
+Dimension
+Multi-hop RAG
+Agentic RAG
+Follow-up query
+Rewritten from earlier-hop evidence
+Generated by the policy upon retrieve
+Retrieval control
+Iteration within a hop budget
+Explicit retrieve/finish decisions
+Early termination
+Hop limit or novel-evidence stopping rule
+Policy finish, repeated-query safeguard,
+or budget
+Evidence
+Collected across retrieval hops
+Collected from policy-selected searches
+Response/CP stage Generate, score, and filter claims
+Same post-retrieval procedure
+3
+Agentic Retrieval and Conformal Factuality
+The evaluated system has four stages. It first retrieves evidence for the original question; an agent
+policy then decides whether to issue further searches or finish. After the agent terminates, the model
+generates a response and decomposes it into atomic claims. Each claim receives a score from the
+accumulated evidence, and a threshold selected on calibration examples determines which claims
+are retained. The following formulation separates the agent’s decisions from the post-generation
+filtering operation.
+3.1
+Policy-driven retrieval with an adaptive stopping time
+Let x ∈X be a question and K a document corpus. We index retrieval operations, rather than
+agent-policy calls, by t. The initial query is the original question, q(1) = x. Given a top-k retriever
+with similarity cutoff θ, the initial document sequence is
+D1 = Unique
+
+Retrieve(K, q(1); k, θ)
+
+.
+After t retrievals, let Qt = (q(1), . . . , q(t)) and let Dt contain the distinct passages accumulated in
+retrieval order. Write the decision state and policy action as
+Ht =
+ x, Ψ(Dt), Qt, t, B −t
+,
+at = πω(Ht) ∈{Finish} ∪{Retrieve(q) : q ∈Q}.
+(1)
+Here πω is the agent’s policy, B is the retrieval-operation budget, Q is the space of follow-up queries,
+and Ψ(Dt) is the bounded evidence view supplied to the policy, not necessarily the full accumulated
+3
+
+--- PAGE 4 ---
+corpus. Thus, the state in Equation (1) distinguishes the evidence available to the policy from the
+full sequence of accumulated documents. If at = Retrieve(q(t+1)) is admissible, then
+Et+1 = Retrieve(K, q(t+1); k, θ),
+Dt+1 = Dt ⊕New(Et+1, Dt).
+(2)
+In Equation (2), New removes duplicates already present in Dt and ⊕appends previously unseen
+passages. The order matters because it can affect the evidence view available for the next policy
+decision.
+Let τ(x) be the number of completed retrieval operations when the process terminates. Termina-
+tion can result from a finish decision, the retrieval or decision-step limit, or safeguards against
+repeated queries; it need not be a calibrated confidence event. With an initial retrieval and bounded
+operations,
+1 ≤τ(x) ≤B,
+Dπ(x) := Dτ(x).
+The retriever performs one initial retrieval before the policy makes follow-up decisions.
+This
+formulation permits different questions to have different retrieval trajectories without assuming
+independence between retrieval stages.
+3.2
+Generation, claim decomposition, and relevance scoring
+After agent termination, the model generates a response and the claim decomposer extracts its
+atomic statements:
+ˆy = G
+ x, Dπ(x)
+,
+C(x) = g(ˆy) = {c1, . . . , cp(x)}.
+The number of extracted claims p(x) varies across questions. Write A(c) ∈{0, 1} for the factual-
+support indicator of claim c, where A(c) = 1 means supported. Support annotations are used in
+calibration and evaluation, not to choose a threshold from a test response.
+The evaluated relevance scorer follows the product-and-maximum structure of Feng et al. [1].
+A document d first added at retrieval operation j(d) carries a stored retrieval similarity sret(d),
+evaluated for the query q(j(d)) that retrieved it. The implemented agentic relevance score can be
+expressed as
+Ragent(c; x) = max
+(
+0, max
+d∈Dπ(x) sret(d) sim(c, d)
+)
+.
+(3)
+The similarity sim(c, d) measures semantic alignment between claim and passage. When retrieval
+similarities are cosine similarities in the same embedding space, sret(d) = sim(q(j(d)), d). Thus, in
+Equation (3), documents retrieved during follow-up steps are scored against their corresponding
+agent-generated retrieval queries, whereas documents from the initial retrieval are scored against
+the original question x. For example, an initial retrieval for question x might identify an entity
+that the policy then uses in a more specific follow-up query q(2). A passage first found through q(2)
+carries the retrieval factor sim(q(2), d), rather than necessarily sim(x, d). This contrasts with the
+original-question factor in the single-query expression of Feng et al. [1], although the product/max
+aggregation structure is unchanged.
+For tie handling, let eR(c) = Ragent(c; x) + ε(c) denote the score passed to conformal filtering,
+including any configured tie-breaking perturbation. The recorded experiments use the thresholded
+retained set
+Fλ(C(x)) = {c ∈C(x) : eR(c) ≥λ}.
+(4)
+4
+
+--- PAGE 5 ---
+The filtering rule in Equation (4) is applied after response generation; its threshold does not control
+when the retrieval agent stops.
+3.3
+Calibration and response-level factuality
+For a calibration question i, let Ci be the extracted claims and rij = eR(cij) their relevance scores.
+Put Aij = 1 if claim cij is supported and zero otherwise. The response is fully supported at threshold
+λ when every retained claim is supported:
+Bi(λ) = I [∀cij ∈Fλ(Ci), Aij = 1] .
+(5)
+The event defined in Equation (5) is satisfied by a response retaining no claims, by convention. A
+useful explicit nonconformity score for all-claims-supported calibration is
+Vi = max
+j:Aij=0 rij,
+max ∅= −∞.
+(6)
+The score in Equation (6) is the largest relevance score of any unsupported claim. If V(1) ≤· · · ≤V(n)
+are the ordered calibration scores, the split-conformal order-statistic threshold is
+kα = ⌈(n + 1)(1 −α)⌉,
+ˆλα =
+(
+V(kα),
+kα ≤n,
++∞,
+kα = n + 1.
+(7)
+Here n is the calibration sample size and 1 −α is the target level. The specific sample size and
+target levels used with Equation (7) are reported in Section 4.
+4
+Experimental Design
+4.1
+Datasets and models
+We evaluate HotpotQA [8], Natural Questions (NQ) [3], and TriviaQA [2], using KILT-linked
+validation resources and Wikipedia provenance [6]. Each experiment uses a deterministic 60-question
+subset selected under its dataset-specific answer/provenance and extractable-Wikipedia-evidence
+eligibility rules. For NQ and TriviaQA, the questions selected for the GPT-6 experiments were
+reused in the corresponding Llama experiments, matching those evaluation subsets across models.
+These eligibility conditions define the evaluated population and should be retained when reproducing
+the study.
+The
+two
+generation
+backbones
+are
+the
+GPT-6
+Luna
+API model
+(gpt-6-luna)
+and
+meta-llama/Llama-3.1-8B-Instruct. Each model family supplies the generator, agent-policy
+decisions, claim decomposition, and factuality verification within its own experimental pipeline. The
+common retrieval stack uses local sentence-transformer embeddings (all-MiniLM-L6-v2), a FAISS
+index, top-k = 10 documents per retrieval, similarity cutoff θ = 0.3, and initial retrieval enabled.
+The retrieval-operation budget is B = 3 and the separate policy-decision budget is also three.
+Additional implementation details, including the policy’s evidence-view length and the handling of
+malformed structured outputs in the Llama experiments, are recorded in Table 5 in Appendix B.
+4.2
+Calibration and evaluation protocol
+For each of the six model–dataset configurations, we generate, decompose, score, and annotate 60
+question-level examples. Each claim’s recorded annotation belongs to {S, I, U, N}, where only S
+5
+
+--- PAGE 6 ---
+counts as supported. The within-response factuality requirement is a = 1, corresponding to full
+support of all retained claims as defined in Equation (5) and in our earlier study [7]. A no-CP
+baseline retains all generated claims. For each of the five CP targets, the same 60 scored/annotated
+examples are repeatedly divided into 30 calibration and 30 test cases over 100 seeded splits (base
+seed 42). Only the conformal threshold varies across target conditions within a split. The 100 runs
+are repeated partitions of fixed generated outputs, not 100 independent retrieval-and-generation runs.
+The experimental matrix is
+{GPT-6 Luna, Llama 3.1 8B} × {HotpotQA, NQ, TriviaQA} × {No CP, 80, 85, 90, 92.5, 95%}.
+The five conformal targets 1−α ∈{0.80, 0.85, 0.90, 0.925, 0.95} correspond, for the n = 30 calibration
+examples, to kα ∈{25, 27, 28, 29, 30} under Equation (7). All six experiments use the product-based
+relevance score with maximum aggregation.
+4.3
+Reported metrics
+For test example i, write Ci(λ) = Fλ(Ci) and ni(λ) = |Ci(λ)|. Let m = 30 denote the test split size.
+The response-level full-support fraction and non-empty response coverage are
+FS(λ) = 1
+m
+m
+X
+i=1
+I
+∀c ∈Ci(λ), A(c) = 1
+,
+NE(λ) = 1
+m
+m
+X
+i=1
+I[ni(λ) > 0].
+(8)
+The quantities in Equation (8) distinguish support across all filtered outputs from the fraction
+retaining at least one claim. The mean-per-response fraction of retained claims is
+Ret(λ) = 1
+m
+m
+X
+i=1
+ni(λ)
+|Ci| .
+Claim retention averages the retained fraction separately for each response, whereas the supported-
+claim fraction divides the number of supported retained claims by the total number of retained
+claims within each test split. The summary tables average these split-level measurements over the
+100 repetitions. To evaluate factual support only for answers containing at least one retained claim,
+we use the conditional full-support fraction
+FS|NE(λ) =
+P
+i I[ni(λ) > 0] I[∀c ∈Ci(λ), A(c) = 1]
+P
+i I[ni(λ) > 0]
+,
+(9)
+when the denominator is nonzero. Unlike overall full support in Equation (8), the conditional
+quantity in Equation (9) excludes empty outputs. The no-CP baseline always has 100% non-empty
+coverage and 100% claim retention for the successfully decomposed examples. We report percentages
+averaged across the 100 calibration–test partitions; they should not be treated as independent
+sample replicates.
+5
+Results
+We examine factual support together with the fraction of questions that still receive a non-empty
+response after filtering. This distinction is important for reading the reliability–coverage curves.
+6
+
+--- PAGE 7 ---
+Let N be the event that at least one claim is retained and let S be the event that every retained
+claim is supported. Under the full-support definition, an empty set of retained claims satisfies S by
+convention, giving
+Pr(S) = 1 −Pr(N) + Pr(N) Pr(S | N).
+(10)
+Equation 10 separates empty outputs from non-empty, fully supported outputs. We therefore
+interpret overall full support together with non-empty response coverage and full support conditional
+on a non-empty response.
+0
+10
+20
+30
+40
+50
+60
+70
+80
+90
+100
+Non-empty response coverage (%)
+60
+65
+70
+75
+80
+85
+90
+95
+100
+Responses fully supported (%)
+GPT-6 Luna · HotpotQA
+Llama 3.1 8B · HotpotQA
+GPT-6 Luna · Natural Questions
+Llama 3.1 8B · Natural Questions
+GPT-6 Luna · TriviaQA
+Llama 3.1 8B · TriviaQA
+CP target (left to right on each curve): 95%, 92.5%, 90%, 85%, 80%.   Crosses: No CP baseline (X: GPT-6; ×: Llama).
+Figure 1: Response-level full support versus non-empty answer coverage for GPT-6 Luna and Llama 3.1 8B
+on the three datasets. Curves show the five conformal targets; crosses at 100% coverage represent no-CP
+baselines. Overall full support counts empty filtered responses as supported by convention.
+The reliability–coverage curves in Figure 1, measured by Equation (8), show a common direction
+across all six configurations: higher conformal targets accompany higher observed response-level
+full-support rates and fewer non-empty answers. The degree of selection, however, differs markedly
+among datasets and models. In particular, the Natural Questions curves reach substantially lower
+non-empty coverage than the TriviaQA curves at the same stringent targets. The plot thus reveals
+variation in the cost of claim filtering rather than a single uniform trade-off across experimental
+settings.
+Table 2 reports the most stringent target and the complementary content-retention measures.
+Each entry is computed from the experimental summaries, not estimated from the plotted curves.
+7
+
+--- PAGE 8 ---
+Table 2: Agentic RAG using the relevance-scoring formulation in Equation (3) at the 95% CP target. All
+values are percentages averaged over 100 calibration–test partitions. Conditional full support is calculated
+among non-empty responses.
+Model
+Dataset
+Non-empty
+coverage
+Claims
+retained
+Supported
+claims
+Full support
+| non-empty
+GPT-6 Luna
+HotpotQA
+36.47
+23.57
+97.14
+95.23
+NQ
+17.23
+10.72
+90.16
+89.14
+TriviaQA
+51.20
+43.16
+96.59
+95.56
+Llama 3.1 8B
+HotpotQA
+38.73
+27.06
+97.33
+93.26
+NQ
+21.00
+11.77
+96.27
+91.47
+TriviaQA
+60.17
+39.13
+97.72
+94.56
+At the 95% target, non-empty coverage ranges from 17.23% (GPT-6 Luna, NQ) to 60.17% (Llama
+3.1 8B, TriviaQA), while claim retention ranges from 10.72% to 43.16%. Both models exhibit the
+same ordering of the three datasets by non-empty coverage: NQ has the lowest coverage (17.23%
+and 21.00%), HotpotQA is intermediate (36.47% and 38.73%), and TriviaQA has the highest
+coverage (51.20% and 60.17%). This ordering is an observation about the selected model–dataset
+configurations, not evidence of a single cause for their differences. The supported-claim fractions at
+this target range from 90.16% to 97.72%, and full support conditional on non-empty output ranges
+from 89.14% to 95.56%, as defined in Equation (9).
+The no-CP baselines provide another useful perspective. For GPT-6 Luna on NQ, full support
+conditional on non-empty output rises from 65.33% without CP to 89.14% at the 95% target,
+while non-empty coverage falls from 100% to 17.23%. For Llama 3.1 8B on NQ, the corresponding
+conditional full-support rate rises from 64.83% to 91.47%, with coverage falling to 21.00%. On
+TriviaQA, the 95% target retains a greater proportion of non-empty responses (51.20% for GPT-6
+Luna and 60.17% for Llama 3.1 8B) while reaching conditional full-support rates of 95.56% and
+94.56%, respectively. The complete target sweeps and all no-CP baselines appear in Tables 3 and 4
+in Appendix A; these comparisons describe the observed joint changes in response support and
+availability, rather than attributing them solely to retrieval decisions.
+6
+Discussion
+The results show that post-generation conformal filtering can be applied to claims produced after
+an agent has assembled its evidence through retrieval decisions. Across the evaluated configurations,
+more stringent targets are associated with progressively higher observed full support and more
+selective retained outputs. This pattern connects earlier conformal-factuality evaluations in single-
+stage and multi-hop RAG [1, 7] to the agentic setting. The empirical contribution is not a change
+in the conformal objective but a characterization of its behavior when the evidence available for
+claim scoring arises from an adaptive retrieval trajectory.
+Agentic evidence acquisition affects the input to the filtering stage in two related ways. First,
+the policy determines which passages enter the final evidence collection and when that collection
+stops growing. Second, a passage first obtained from a follow-up query contributes a stored retrieval
+similarity associated with that query, as made explicit in Equation (3). Consequently, the relevant
+scoring context is the assembled trajectory rather than only the original question and a single
+retrieval result. The conformal threshold acts after generation and does not itself direct the agent’s
+searches. These distinctions explain why it is useful to represent retrieval decisions explicitly when
+8
+
+--- PAGE 9 ---
+studying downstream factuality filtering, without inferring that adaptivity alone caused the observed
+differences between experimental configurations.
+The practical interpretation depends on both retained-answer availability and factual support.
+As the target becomes more stringent, a system may provide fewer answers containing claims,
+but the non-empty answers that remain exhibit higher observed conditional full-support rates in
+these experiments. The separation expressed in Equation (10) makes clear why overall full support,
+non-empty coverage, and conditional full support convey different information. Reporting them
+together permits comparisons of the observed trade-off across datasets and models, and makes
+the choice of a conformal target interpretable in terms of both supported content and response
+availability.
+7
+Limitations
+Our evaluation uses controlled sets of 60 questions from each of three QA benchmarks. Dataset-
+specific answer, provenance, and retrievable-evidence requirements define the selected populations,
+so the results need not characterize the full benchmark distributions or settings using non-Wikipedia
+knowledge sources. Larger and more diverse question samples would provide a broader assessment.
+The agent follows a bounded retrieval policy with at most three retrieval operations and three
+policy decisions. The embedding model, similarity threshold, and retrieval depth are also held fixed.
+We therefore do not evaluate longer agent trajectories, alternative policies, or the sensitivity of the
+observed results to different retrieval configurations.
+The experiments cover GPT-6 Luna and Llama 3.1 8B and use one product/max retrieval-based
+relevance-scoring formulation. Other language-model families, such as Qwen and DeepSeek, and
+alternative claim-relevance scores are outside the present evaluation. Furthermore, the study does
+not implement a matched head-to-head comparison intended to isolate the effect of agentic retrieval
+relative to other RAG procedures; the findings concern conformal factuality within the evaluated
+agentic systems.
+8
+Conclusion
+We formulated bounded agentic RAG as a sequence of evidence-dependent retrieval decisions and
+evaluated post-generation conformal claim filtering over the evidence collected along those trajectories.
+Across six model–dataset configurations, increasing the conformal target was accompanied by
+higher observed full-support rates and lower claim retention and non-empty answer coverage. The
+differences between datasets and models show that the extent of this selection varies across settings.
+The central empirical lesson is that factual support and the availability of non-empty responses
+are complementary outcomes when evaluating conformal factuality after agent-driven evidence
+acquisition.
+Code Availability
+The implementation of the Agentic RAG framework evaluated in this study is publicly available at
+https://github.com/aimalrehman92/conformal-rag-agentic.
+9
+
+--- PAGE 10 ---
+A
+Complete Target Sweeps and No-CP Baselines
+The following tables present the complete experimental results for GPT-6 Luna and Llama 3.1 8B
+across HotpotQA, Natural Questions, and TriviaQA. For each configuration, we report the no-CP
+baseline and five conformal targets (80, 85, 90, 92.5, and 95%). The reported metrics are defined in
+Section 4.3.
+Table 3: Agentic RAG with GPT-6 Luna using the relevance-scoring formulation in Equation (3): no-CP
+baseline and complete conformal target sweep (%).
+Dataset
+Target
+Non-empty
+Claims retained
+Supported claims
+Fully supported
+| non-empty
+HotpotQA
+No CP
+100.00
+100.00
+87.68
+81.40
+80%
+97.73
+92.57
+88.63
+82.66
+85%
+88.30
+73.98
+91.51
+86.41
+90%
+79.60
+62.28
+93.33
+88.82
+92.5%
+67.30
+49.10
+95.08
+91.50
+95%
+36.47
+23.57
+97.14
+95.23
+NQ
+No CP
+100.00
+100.00
+76.36
+65.33
+80%
+79.27
+62.95
+86.78
+78.06
+85%
+63.03
+46.56
+88.71
+82.23
+90%
+51.37
+36.04
+89.03
+84.53
+92.5%
+35.77
+23.74
+89.20
+86.15
+95%
+17.23
+10.72
+90.16
+89.14
+TriviaQA
+No CP
+100.00
+100.00
+87.63
+85.33
+80%
+98.47
+98.22
+87.91
+85.66
+85%
+84.60
+82.51
+89.22
+87.59
+90%
+74.43
+69.74
+90.70
+89.40
+92.5%
+64.80
+58.34
+93.16
+91.99
+95%
+51.20
+43.16
+96.59
+95.56
+10
+
+--- PAGE 11 ---
+Table 4: Agentic RAG with Llama 3.1 8B using the relevance-scoring formulation in Equation (3): no-CP
+baseline and complete conformal target sweep (%).
+Dataset
+Target
+Non-empty
+Claims retained
+Supported claims
+Fully supported
+| non-empty
+HotpotQA
+No CP
+100.00
+100.00
+87.98
+70.87
+80%
+90.73
+84.19
+91.66
+78.26
+85%
+83.17
+69.32
+94.54
+84.82
+90%
+77.63
+60.33
+95.61
+87.88
+92.5%
+72.17
+52.62
+96.73
+91.13
+95%
+38.73
+27.06
+97.33
+93.26
+NQ
+No CP
+100.00
+100.00
+86.44
+64.83
+80%
+82.47
+62.21
+88.75
+77.54
+85%
+62.67
+43.64
+91.70
+80.44
+90%
+51.23
+34.42
+93.05
+82.16
+92.5%
+40.73
+24.73
+94.60
+86.30
+95%
+21.00
+11.77
+96.27
+91.47
+TriviaQA
+No CP
+100.00
+100.00
+86.38
+66.80
+80%
+86.33
+75.45
+88.13
+78.04
+85%
+77.03
+61.78
+91.58
+83.69
+90%
+73.47
+56.20
+93.73
+86.86
+92.5%
+70.43
+50.02
+95.82
+90.51
+95%
+60.17
+39.13
+97.72
+94.56
+B
+Experimental Configuration Summary
+Table 5: Shared conditions across the six prioritized Agentic RAG experiments.
+Component
+Specification
+Experiment IDs
+HotpotQA: E25 (GPT-6 Luna), E31 (Llama 3.1 8B); NQ: E27, E33; Trivi-
+aQA: E29, E35
+Dataset
+KILT-linked HotpotQA, Natural Questions, TriviaQA
+Retrieval
+Agentic retrieve/finish; initial retrieval enabled; top-10; similarity cutoff
+0.3
+Budgets
+Maximum three retrieval operations and three policy decisions
+Policy evidence view
+Up to five passages per decision, each truncated to 1200 characters
+Structured-output handling
+Bounded retries for malformed agent/verifier outputs in the local Llama
+experiments
+Embedding / index
+sentence-transformers/all-MiniLM-L6-v2 / FAISS
+Score / filter
+Product and max aggregation; experimental retention uses eR(c) ≥ˆλ
+Conformal setting
+Within-response factuality requirement a = 1; targets 80, 85, 90, 92.5, 95%
+Protocol
+60 fixed questions per configuration; 30 calibration, 30 test; 100 seeded
+splits; seed 42
+Baseline
+No CP: original scored response with no claim removal
+11
+
+--- PAGE 12 ---
+References
+[1] Naihe Feng, Yi Sui, Shiyi Hou, Jesse C. Cresswell, and Ga Wu. Response quality assessment for
+retrieval-augmented generation via conditional conformal factuality. In Proceedings of the 48th
+International ACM SIGIR Conference on Research and Development in Information Retrieval,
+pages 2832–2836, 2025.
+doi: 10.1145/3726302.3730244.
+URL https://doi.org/10.1145/
+3726302.3730244.
+[2] Mandar Joshi, Eunsol Choi, Daniel Weld, and Luke Zettlemoyer. TriviaQA: A large scale
+distantly supervised challenge dataset for reading comprehension. In Proceedings of the 55th
+Annual Meeting of the Association for Computational Linguistics, pages 1601–1611, 2017. doi:
+10.18653/v1/P17-1147.
+[3] Tom Kwiatkowski, Jennimaria Palomaki, Olivia Redfield, Michael Collins, Ankur Parikh, Chris
+Alberti, Danielle Epstein, Illia Polosukhin, Jacob Devlin, Kenton Lee, Kristina Toutanova, Llion
+Jones, Matthew Kelcey, Ming-Wei Chang, Andrew Dai, Jakob Uszkoreit, Quoc Le, and Slav
+Petrov. Natural questions: A benchmark for question answering research. Transactions of the
+Association for Computational Linguistics, 7:452–466, 2019. doi: 10.1162/tacl_a_00276.
+[4] Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman
+Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel, Sebastian Riedel, and
+Douwe Kiela. Retrieval-augmented generation for knowledge-intensive NLP tasks. In Advances
+in Neural Information Processing Systems, volume 33, 2020. URL https://arxiv.org/abs/
+2005.11401.
+[5] Christopher Mohri and Tatsunori Hashimoto. Language models with conformal factuality
+guarantees. In Proceedings of the 41st International Conference on Machine Learning, volume
+235 of Proceedings of Machine Learning Research, pages 36029–36047, 2024.
+URL https:
+//proceedings.mlr.press/v235/mohri24a.html.
+[6] Fabio Petroni, Aleksandra Piktus, Angela Fan, Patrick Lewis, Majid Yazdani, Nicola De Cao,
+James Thorne, Yacine Jernite, Vladimir Karpukhin, Jean Maillard, Vassilis Plachouras, Tim
+Rocktäschel, and Sebastian Riedel.
+KILT: a benchmark for knowledge intensive language
+tasks. In Proceedings of the 2021 Conference of the North American Chapter of the Association
+for Computational Linguistics: Human Language Technologies, pages 2523–2544, 2021. doi:
+10.18653/v1/2021.naacl-main.200.
+[7] Muhammad Aimal Rehman and Chi-Kuang Yeh.
+Conformal factuality control for multi-
+hop retrieval-augmented generation.
+arXiv preprint arXiv:2609.38222, 2026.
+URL https:
+//arxiv.org/abs/2609.38222.
+[8] Zhilin Yang, Peng Qi, Saizheng Zhang, Yoshua Bengio, William Cohen, Ruslan Salakhutdinov,
+and Christopher D. Manning. HotpotQA: A dataset for diverse, explainable multi-hop question
+answering. In Proceedings of the 2018 Conference on Empirical Methods in Natural Language
+Processing, pages 2369–2380, 2018. doi: 10.18653/v1/D18-1259.
+[9] Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik R. Narasimhan, and Yuan
+Cao. ReAct: Synergizing reasoning and acting in language models. In International Conference
+on Learning Representations, 2023. URL https://arxiv.org/abs/2210.03629.
+12

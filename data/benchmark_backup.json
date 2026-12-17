@@ -1,0 +1,28 @@
+[
+    {
+        "question": "How can RAG reduce hallucinations in large language models?",
+        "relevant_paper_ids": [
+            "2506.09886v2",
+            "2401.15391v1"
+        ]
+    },
+    {
+        "question": "How can retrieval systems answer multi-hop research questions?",
+        "relevant_paper_ids": [
+            "2401.15391v1"
+        ]
+    },
+    {
+        "question": "How can evidence-grounded generation improve factual accuracy?",
+        "relevant_paper_ids": [
+            "2506.09886v2"
+        ]
+    },
+    {
+        "question": "What are the limitations of retrieval augmented generation?",
+        "relevant_paper_ids": [
+            "2506.09886v2",
+            "2401.15391v1"
+        ]
+    }
+]

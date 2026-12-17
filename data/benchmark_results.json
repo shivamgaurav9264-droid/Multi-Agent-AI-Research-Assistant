@@ -1,0 +1,65 @@
+{
+    "total_questions": 4,
+    "average_recall_at_5": 1.0,
+    "average_ndcg_at_5": 0.8348,
+    "mean_reciprocal_rank_at_5": 0.8333,
+    "question_results": [
+        {
+            "question": "How can RAG reduce hallucinations in large language models?",
+            "retrieved_papers": [
+                "2506.09886v2",
+                "2511.22858v1",
+                "2401.15391v1"
+            ],
+            "relevant_papers": [
+                "2506.09886v2",
+                "2401.15391v1"
+            ],
+            "recall_at_5": 1.0,
+            "ndcg_at_5": 0.9197,
+            "mrr_at_5": 1.0
+        },
+        {
+            "question": "How can retrieval systems answer multi-hop research questions?",
+            "retrieved_papers": [
+                "2401.15391v1",
+                "2511.22858v1"
+            ],
+            "relevant_papers": [
+                "2401.15391v1"
+            ],
+            "recall_at_5": 1.0,
+            "ndcg_at_5": 1.0,
+            "mrr_at_5": 1.0
+        },
+        {
+            "question": "How can evidence-grounded generation improve factual accuracy?",
+            "retrieved_papers": [
+                "2401.15391v1",
+                "2511.22858v1",
+                "2506.09886v2"
+            ],
+            "relevant_papers": [
+                "2506.09886v2"
+            ],
+            "recall_at_5": 1.0,
+            "ndcg_at_5": 0.5,
+            "mrr_at_5": 0.3333
+        },
+        {
+            "question": "What are the limitations of retrieval augmented generation?",
+            "retrieved_papers": [
+                "2401.15391v1",
+                "2511.22858v1",
+                "2506.09886v2"
+            ],
+            "relevant_papers": [
+                "2506.09886v2",
+                "2401.15391v1"
+            ],
+            "recall_at_5": 1.0,
+            "ndcg_at_5": 0.9197,
+            "mrr_at_5": 1.0
+        }
+    ]
+}

@@ -1,0 +1,8 @@
+﻿.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+data_backup_before_expansion/
+data/qdrant_db/.lock
+.streamlit/secrets.toml
